@@ -1,0 +1,326 @@
+<title>실시간 뉴스 랭킹</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --ground:#EDEFF2; --surface:#FFFFFF; --surface-2:#F5F7F9;
+  --ink:#131920; --ink-2:#3D4854; --dim:#6B7684;
+  --line:#DCE0E6; --line-strong:#C2C9D2;
+  --hot:#D93A1E; --hot-soft:#FBE7E2; --cool:#1F63B8; --cool-soft:#E4EDF9;
+  --track:#E2E6EB;
+  --sans:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --mono:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+  --display:"Black Han Sans","IBM Plex Sans KR","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E141B; --surface:#151D26; --surface-2:#1B242F;
+    --ink:#E7ECF2; --ink-2:#B7C1CD; --dim:#7E8B9A;
+    --line:#242E3A; --line-strong:#33404F;
+    --hot:#FF6B4A; --hot-soft:#3A1C15; --cool:#6BA5E8; --cool-soft:#152536;
+    --track:#232D39;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E141B; --surface:#151D26; --surface-2:#1B242F;
+  --ink:#E7ECF2; --ink-2:#B7C1CD; --dim:#7E8B9A;
+  --line:#242E3A; --line-strong:#33404F;
+  --hot:#FF6B4A; --hot-soft:#3A1C15; --cool:#6BA5E8; --cool-soft:#152536;
+  --track:#232D39;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--sans); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit; text-decoration:none}
+:focus-visible{outline:2px solid var(--hot); outline-offset:2px; border-radius:2px}
+.wrap{max-width:1080px; margin:0 auto; padding:0 20px}
+
+/* ── 마스트헤드 ── */
+.mast{background:var(--surface); border-bottom:1px solid var(--line-strong)}
+.mast .wrap{display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; padding-top:22px; padding-bottom:16px}
+.brand{font-family:var(--display); font-size:clamp(26px,4.4vw,38px); line-height:1;
+       letter-spacing:-.5px; margin:0; text-wrap:balance}
+.brand .accent{color:var(--hot)}
+.badge{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono);
+       font-size:10.5px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+       padding:4px 9px; border-radius:3px; background:var(--hot-soft); color:var(--hot); margin-bottom:3px}
+.badge.snap{background:var(--surface-2); color:var(--dim); border:1px solid var(--line)}
+.dot{width:6px; height:6px; border-radius:50%; background:currentColor; animation:blip 1.8s ease-in-out infinite}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.2}}
+.stamp{margin-left:auto; font-family:var(--mono); font-size:11.5px; color:var(--dim);
+       display:flex; align-items:center; gap:10px; margin-bottom:4px}
+.btn{font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.06em;
+     border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink-2);
+     padding:5px 11px; border-radius:3px; cursor:pointer; text-transform:uppercase}
+.btn:hover:not(:disabled){border-color:var(--hot); color:var(--hot)}
+.btn:disabled{opacity:.45; cursor:default}
+
+/* ── 요약 지표 ── */
+.stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:1px solid var(--line);
+       background:var(--surface)}
+.stat{padding:13px 20px; border-right:1px solid var(--line); min-width:0}
+.stat:last-child{border-right:0}
+.stat .k{font-family:var(--mono); font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--dim)}
+.stat .v{font-family:var(--mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums;
+         line-height:1.3; letter-spacing:-.5px}
+.stat .v small{font-size:12px; font-weight:500; color:var(--dim); margin-left:2px}
+.stat .n{font-size:12.5px; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+@media (max-width:720px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(2){border-right:0} .stat:nth-child(-n+2){border-bottom:1px solid var(--line)} }
+
+/* ── 툴바 ── */
+.tools{position:sticky; top:0; z-index:30; background:var(--surface);
+       border-bottom:1px solid var(--line-strong); border-top:1px solid var(--line)}
+.tools .wrap{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-top:9px; padding-bottom:9px}
+.tabs{display:flex; gap:2px; overflow-x:auto; scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap; border:0; background:transparent; color:var(--dim);
+     font-family:var(--sans); font-size:13.5px; font-weight:600; letter-spacing:-.2px;
+     padding:6px 12px; border-radius:3px; cursor:pointer}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink); color:var(--surface)}
+.filters{display:flex; gap:6px; margin-left:auto; flex-wrap:wrap}
+select,input[type=search]{font-family:var(--sans); font-size:12.5px; color:var(--ink);
+  background:var(--surface-2); border:1px solid var(--line-strong); border-radius:3px; padding:5px 8px}
+input[type=search]{width:170px}
+input[type=search]::placeholder{color:var(--dim)}
+@media (max-width:720px){ .filters{margin-left:0; width:100%} input[type=search]{flex:1; width:auto} }
+
+/* ── 순위 목록 ── */
+main{padding-bottom:70px}
+.row{display:grid; grid-template-columns:54px 1fr 132px; gap:14px; align-items:center;
+     padding:13px 0; border-bottom:1px solid var(--line)}
+.row:hover{background:var(--surface)}
+.rk{font-family:var(--mono); font-variant-numeric:tabular-nums; text-align:right; padding-right:2px}
+.rk .n{font-size:21px; font-weight:600; letter-spacing:-1.5px; line-height:1}
+.rk .n.top{color:var(--hot)}
+.rk .mv{font-size:10px; font-weight:500; margin-top:3px; letter-spacing:0}
+.up{color:var(--hot)} .down{color:var(--cool)} .flat{color:var(--dim)}
+.mv.new{color:var(--hot); font-weight:600; letter-spacing:.06em}
+.hl{font-size:15.5px; font-weight:500; letter-spacing:-.3px; color:var(--ink);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.row:hover .hl{color:var(--hot)}
+.meta{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px;
+      font-size:11.5px; color:var(--dim)}
+.press{font-weight:600; color:var(--ink-2)}
+.sec{font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--dim);
+     border:1px solid var(--line-strong); border-radius:2px; padding:1px 5px}
+.vr{font-family:var(--mono); font-size:10px; letter-spacing:.04em; color:var(--cool);
+    background:var(--cool-soft); border-radius:2px; padding:1px 5px}
+.mtr{text-align:right}
+.cmt{font-family:var(--mono); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums;
+     letter-spacing:-.4px; line-height:1.2}
+.cmt small{font-family:var(--sans); font-size:10.5px; font-weight:500; color:var(--dim); margin-left:3px; letter-spacing:0}
+.rise{font-family:var(--mono); font-size:10px; color:var(--hot); font-variant-numeric:tabular-nums}
+.bar{height:3px; background:var(--track); border-radius:2px; margin-top:6px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--hot); border-radius:2px}
+@media (max-width:720px){
+  .row{grid-template-columns:38px 1fr; gap:11px; padding:12px 0}
+  .mtr{grid-column:2; text-align:left; display:flex; align-items:center; gap:9px; margin-top:2px}
+  .bar{flex:1; margin-top:0} .cmt{font-size:12.5px}
+  .hl{font-size:14.5px} .rk .n{font-size:17px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .row{animation:in .32s ease both}
+  @keyframes in{from{opacity:0; transform:translateY(5px)}}
+}
+.empty{padding:70px 0; text-align:center; color:var(--dim); font-size:14px}
+
+/* ── 각주 ── */
+.note{border-top:1px solid var(--line); background:var(--surface)}
+.note .wrap{padding:20px 20px 34px; font-size:12px; line-height:1.85; color:var(--dim); max-width:760px}
+.note h2{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
+         color:var(--ink-2); margin:0 0 7px}
+.note b{color:var(--ink-2); font-weight:600}
+.note p{margin:0 0 9px}
+</style>
+
+<header class="mast">
+  <div class="wrap">
+    <h1 class="brand">실시간 <span class="accent">뉴스</span> 랭킹</h1>
+    <span class="badge" id="mode"><span class="dot"></span>LIVE</span>
+    <div class="stamp">
+      <span id="stamp">불러오는 중</span>
+      <button class="btn" id="refresh" hidden>새로고침</button>
+    </div>
+  </div>
+  <div class="stats wrap" style="max-width:1080px">
+    <div class="stat"><div class="k">집계 기사</div><div class="v" id="s1">–<small>건</small></div></div>
+    <div class="stat"><div class="k">언론사</div><div class="v" id="s2">–<small>곳</small></div></div>
+    <div class="stat"><div class="k">최다 댓글</div><div class="v" id="s3">–</div><div class="n" id="s3n"></div></div>
+    <div class="stat"><div class="k">조회 랭킹 진입</div><div class="v" id="s4">–<small>건</small></div></div>
+  </div>
+</header>
+
+<nav class="tools">
+  <div class="wrap">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" aria-selected="true"  data-sort="hot">실시간 인기</button>
+      <button class="tab" role="tab" aria-selected="false" data-sort="view">조회 랭킹순</button>
+      <button class="tab" role="tab" aria-selected="false" data-sort="comment">댓글 많은순</button>
+      <button class="tab" role="tab" aria-selected="false" data-sort="rising">급상승</button>
+      <button class="tab" role="tab" aria-selected="false" data-sort="new">최신</button>
+    </div>
+    <div class="filters">
+      <select id="fSec" aria-label="분야"><option value="">전체 분야</option></select>
+      <select id="fPress" aria-label="언론사"><option value="">전체 언론사</option></select>
+      <input type="search" id="fQ" placeholder="제목 검색  /" aria-label="제목 검색">
+    </div>
+  </div>
+</nav>
+
+<main class="wrap"><div id="list" class="empty">불러오는 중…</div></main>
+
+<footer class="note">
+  <div class="wrap">
+    <h2>집계 기준</h2>
+    <p>네이버 뉴스의 <b>“많이 본 뉴스”(조회수 기준 언론사별 상위 5건)</b>와 <b>“댓글 많은 뉴스”</b>,
+       그리고 분야별 최신 기사를 모아 중복을 제거한 뒤, 랭킹 진입 점수·실제 댓글 수·직전 수집 대비
+       증가분·신선도를 합산해 통합 순위를 만듭니다.</p>
+    <p><b>이 순위는 조회수 원본이 아닙니다.</b> 국내 언론사와 포털은 개별 기사의 절대 조회수를
+       공개하지 않습니다. 공개된 조회수 <i>순위</i>와 실제로 측정 가능한 댓글 수를 결합한
+       <b>인기 추정치</b>이며, 실측 수치는 댓글 수뿐입니다.</p>
+    <p id="snapNote" hidden><b>이 페이지는 수집 시점의 스냅샷입니다.</b>
+       자동으로 갱신되지 않으며, 표시된 시각 기준 데이터입니다.</p>
+  </div>
+</footer>
+
+<script>
+const RAW = /*__DATA__*/null;
+const LIVE = RAW === null;
+let DATA = RAW, sort = 'hot';
+const $ = (s) => document.querySelector(s);
+
+const nf = (n) => n.toLocaleString('ko-KR');
+function ago(iso){
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return '방금';
+  if (s < 3600) return Math.floor(s/60) + '분 전';
+  if (s < 86400) return Math.floor(s/3600) + '시간 전';
+  return Math.floor(s/86400) + '일 전';
+}
+function stampText(iso){
+  const d = new Date(iso);
+  const hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0');
+  return (d.getMonth()+1) + '.' + d.getDate() + ' ' + hh + ':' + mm + ' 수집 · ' + ago(iso);
+}
+
+function sortItems(a){
+  if (sort === 'comment') return a.sort((x,y)=>y.c-x.c);
+  if (sort === 'rising')  return a.sort((x,y)=>y.d-x.d || y.h-x.h);
+  if (sort === 'view')    return a.filter(i=>i.v).sort((x,y)=>x.v-y.v || y.c-x.c);
+  if (sort === 'new')     return a.sort((x,y)=>y.f-x.f || y.h-x.h);
+  return a.sort((x,y)=>y.h-x.h);
+}
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function render(){
+  if (!DATA) return;
+  const sec = $('#fSec').value, pr = $('#fPress').value, q = $('#fQ').value.trim().toLowerCase();
+  let items = DATA.items.filter(i =>
+    (!sec || i.s === sec) && (!pr || i.p === pr) && (!q || i.t.toLowerCase().includes(q)));
+  items = sortItems(items.slice()).slice(0, 300);
+
+  const box = $('#list');
+  if (!items.length){ box.className = 'empty'; box.textContent = '조건에 맞는 뉴스가 없습니다.'; return; }
+  box.className = '';
+
+  const max = Math.max(...items.map(i => i.h), 1);
+  box.innerHTML = items.map((i, k) => {
+    let mv = '<div class="mv flat">–</div>';
+    if (i.n) mv = '<div class="mv new">NEW</div>';
+    else if (i.m > 0) mv = '<div class="mv up">▲' + i.m + '</div>';
+    else if (i.m < 0) mv = '<div class="mv down">▼' + (-i.m) + '</div>';
+
+    return '<article class="row" style="animation-delay:' + Math.min(k,14)*14 + 'ms">'
+      + '<div class="rk"><div class="n' + (k < 3 ? ' top' : '') + '">' + (k+1) + '</div>' + mv + '</div>'
+      + '<div><a class="hl" href="https://n.news.naver.com/article/' + i.id.replace('_','/')
+      +   '" target="_blank" rel="noopener">' + esc(i.t) + '</a>'
+      +   '<div class="meta"><span class="press">' + esc(i.p) + '</span>'
+      +     '<span class="sec">' + esc(i.s) + '</span>'
+      +     (i.v ? '<span class="vr">사내 조회 ' + i.v + '위</span>' : '')
+      +     (i.tm ? '<span>' + esc(i.tm) + '</span>' : '')
+      +   '</div></div>'
+      + '<div class="mtr"><div class="cmt">' + nf(i.c) + '<small>댓글</small>'
+      +   (i.d > 0 ? ' <span class="rise">+' + i.d + '</span>' : '') + '</div>'
+      +   '<div class="bar"><i style="width:' + Math.max(3, Math.round(i.h/max*100)) + '%"></i></div>'
+      + '</div></article>';
+  }).join('');
+}
+
+function fillSelect(el, values){
+  const keep = el.value;
+  el.innerHTML = '<option value="">' + el.dataset.all + '</option>'
+    + values.map(v => '<option' + (v === keep ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+}
+
+function apply(){
+  const items = DATA.items;
+  fillSelect($('#fSec'), [...new Set(items.map(i=>i.s))].filter(Boolean).sort());
+  fillSelect($('#fPress'), DATA.presses);
+  $('#s1').innerHTML = nf(DATA.count) + '<small>건</small>';
+  $('#s2').innerHTML = nf(DATA.presses.length) + '<small>곳</small>';
+  const top = items.reduce((a,b) => b.c > a.c ? b : a, items[0]);
+  $('#s3').textContent = nf(top.c);
+  $('#s3n').textContent = top.p + ' · ' + top.t;
+  $('#s4').innerHTML = nf(DATA.rankedCount) + '<small>건</small>';
+  $('#stamp').textContent = stampText(DATA.updatedAt);
+  render();
+}
+
+async function load(){
+  try{
+    const r = await fetch('/api/news', {cache:'no-store'});
+    if (!r.ok){ $('#stamp').textContent = '수집 중…'; return; }
+    const j = await r.json();
+    // 서버의 긴 필드명을 화면이 쓰는 짧은 스키마로 맞춘다 (스냅샷 빌드와 동일)
+    j.items = j.items.map(i => ({
+      id: i.id, t: i.title, p: i.press, s: i.section, tm: i.time,
+      c: i.commentCount, v: i.viewRank || 0, h: i.hotScore,
+      d: i.deltaComment, m: i.rankDelta || 0, n: i.isNew ? 1 : 0, f: i.firstSeen,
+    }));
+    DATA = j;
+    apply();
+  }catch(e){ $('#stamp').textContent = '서버 연결 실패'; }
+}
+
+$('#fSec').dataset.all = '전체 분야';
+$('#fPress').dataset.all = '전체 언론사';
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t === b)));
+  sort = b.dataset.sort; render();
+});
+$('#fSec').addEventListener('change', render);
+$('#fPress').addEventListener('change', render);
+$('#fQ').addEventListener('input', render);
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('#fQ')){ e.preventDefault(); $('#fQ').focus(); }
+});
+
+if (LIVE){
+  $('#refresh').hidden = false;
+  $('#refresh').addEventListener('click', async () => {
+    const b = $('#refresh'); b.disabled = true; b.textContent = '수집 중';
+    await fetch('/api/refresh');
+    const poll = setInterval(async () => {
+      const s = await (await fetch('/api/status')).json();
+      if (!s.collecting){ clearInterval(poll); await load(); b.disabled = false; b.textContent = '새로고침'; }
+    }, 1500);
+  });
+  load();
+  setInterval(load, 30000);
+} else {
+  $('#mode').className = 'badge snap';
+  $('#mode').textContent = 'SNAPSHOT';
+  $('#snapNote').hidden = false;
+  apply();
+}
+</script>

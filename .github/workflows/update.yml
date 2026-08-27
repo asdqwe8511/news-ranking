@@ -1,0 +1,57 @@
+name: 뉴스 수집 및 배포
+
+on:
+  schedule:
+    # 15분마다. GitHub 무료 사용량에서는 몇 분 늦게 도는 경우가 흔하다.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:      # Actions 탭에서 손으로 즉시 실행
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 배포가 겹치지 않게 한 번에 하나만
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 순위 변동(▲▼)과 급상승은 직전 수집과 비교해야 나온다.
+      # 러너는 매번 새로 뜨므로 data/prev.json 을 캐시로 넘겨준다.
+      - name: 직전 스냅샷 복원
+        uses: actions/cache@v4
+        with:
+          path: data/prev.json
+          key: news-prev-${{ github.run_id }}
+          restore-keys: news-prev-
+
+      - name: 뉴스 수집
+        run: node collect.js
+
+      - name: 사이트 빌드
+        run: node build-pages.js
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Pages 배포
+        id: deploy
+        uses: actions/deploy-pages@v4
