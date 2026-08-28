@@ -24,6 +24,11 @@ const items = d.items.map(i => ({
 
 fs.mkdirSync(SITE, { recursive: true });
 fs.copyFileSync(TPL, path.join(SITE, 'index.html'));
+
+// 링크 미리보기 카드 (node make-og.js 로 만들어 둔 것)
+const og = path.join(__dirname, 'public', 'og.png');
+if (fs.existsSync(og)) fs.copyFileSync(og, path.join(SITE, 'og.png'));
+else console.warn('  ! public/og.png 이 없습니다. 링크 미리보기 이미지가 빠집니다.');
 fs.writeFileSync(path.join(SITE, 'news.json'),
   JSON.stringify({ updatedAt: d.updatedAt, count: d.count, presses: d.presses, items }));
 fs.writeFileSync(path.join(SITE, '.nojekyll'), ''); // Jekyll 처리 건너뛰기

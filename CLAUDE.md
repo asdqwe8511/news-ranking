@@ -30,6 +30,12 @@ node server.js
 | GitHub Pages | `node build-pages.js` | `site/` (11KB + JSON 348KB) | 15분마다 워크플로, 배지 `자동 갱신` |
 | 아티팩트 발행 | `node build-site.js` | `dist/news-ranking.html` (10MB) | 고정, 배지 `스냅샷` |
 
+## 링크 미리보기 이미지 (og.png)
+`node make-og.js` → 브라우저로 `http://localhost:5199` 접속 → `public/og.png` (1200×630) 생성 후 자동 종료.
+카드 도안은 make-og.js 안의 캔버스 코드다. **스크린샷으로 만들지 말 것** — 창 크기와 DPI 때문에
+정확한 1200×630 이 나오지 않는다. 카드에 실제 기사 제목을 넣지 말 것(PNG는 고정이라 금방 낡는다).
+`index.html` 의 `og:image` 는 절대 주소여야 하며, 배포 주소가 바뀌면 같이 고쳐야 한다.
+
 아티팩트만 썸네일을 base64로 내장한다. 발행 환경이 외부 호스트 요청을 전부 막기 때문이다.
 Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 되므로 페이지가 가볍다.
 
