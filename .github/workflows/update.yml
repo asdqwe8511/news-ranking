@@ -46,7 +46,11 @@ jobs:
       - name: 사이트 빌드
         run: node build-pages.js
 
+      # enablement: true 면 저장소 Settings에서 손으로 켜지 않아도
+      # 워크플로가 Pages를 직접 활성화한다 (source = GitHub Actions)
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
