@@ -27,7 +27,7 @@ node server.js
 | 대상 | 빌드 | 결과 | 데이터 |
 |------|------|------|--------|
 | 로컬 서버 | 없음 | `public/index.html` 그대로 | 3분마다, 배지 `LIVE` |
-| GitHub Pages | `node build-pages.js` | `site/` (11KB + JSON 348KB) | 15분마다 워크플로, 배지 `자동 갱신` |
+| GitHub Pages | `node build-pages.js` | `site/` (11KB + JSON 348KB) | 약 10분 간격 워크플로(지연 가능), 배지 `자동 갱신` |
 | 아티팩트 발행 | `node build-site.js` | `dist/news-ranking.html` (10MB) | 고정, 배지 `스냅샷` |
 
 ## 링크 미리보기 이미지 (og.png)
@@ -106,6 +106,10 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
 - **방화벽 규칙의 `-Profile` 은 현재 네트워크 분류와 반드시 맞춰야 한다.** 이 PC의 Wi-Fi는
   `Public` 으로 잡혀 있었는데 `-Profile Private` 규칙을 안내해서 규칙이 생겨도 적용되지 않았다.
   안내 전에 `Get-NetConnectionProfile` 로 `NetworkCategory` 를 먼저 확인할 것.
+- **GitHub Actions 예약 실행(cron)은 시각이 보장되지 않는다.** `*/15`로 뒀더니 2시간 반 동안
+  한 번도 돌지 않았다(실행 이력 전부 푸시·수동이었다). 정각·5분 단위는 전 세계 작업이 몰려
+  큐에서 밀리거나 건너뛴다. 어긋난 분(`3,13,23,...`)에 돌리고, **"N분마다 갱신된다"고 단정하지 말 것.**
+  실제 갱신 여부는 사이트의 `news.json` 의 `updatedAt` 으로 확인한다.
 - **입력창(input/select)의 font-size를 16px 미만으로 두지 말 것.** 모바일 브라우저는 16px 미만
   입력창을 탭하면 화면 전체를 확대하고 그대로 둔다. 사용자에게는 "기사가 확대축소된다"로 보인다.
   `maximum-scale`로 막지 말 것 — 사용자가 직접 하는 확대까지 막혀 접근성이 나빠진다.

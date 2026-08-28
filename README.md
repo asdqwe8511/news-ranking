@@ -7,7 +7,7 @@
 
 | 환경 | 주소 | 데이터 |
 |------|------|--------|
-| GitHub Pages | 저장소 설정의 Pages 주소 | 15분마다 자동 수집 (PC 꺼져 있어도 동작) |
+| GitHub Pages | 저장소 설정의 Pages 주소 | 약 10분 간격 목표 (PC 꺼져 있어도 동작, 지연될 수 있음) |
 | 이 PC | `http://localhost:5195` | 3분마다 자동 수집 + 수동 새로고침 |
 | 같은 Wi-Fi의 휴대폰·다른 PC | `http://<이 PC의 LAN IP>:5195` | 위와 동일 |
 
@@ -40,7 +40,7 @@ New-NetFirewallRule -DisplayName "뉴스실시간 5195" -Direction Inbound -Prot
 | `public/index.html` | 화면 (세 환경 공용) |
 | `build-pages.js` | → `site/` (GitHub Pages 배포용, 가볍다) |
 | `build-site.js` | → `dist/news-ranking.html` (썸네일까지 내장한 단독 파일) |
-| `.github/workflows/update.yml` | 15분마다 수집 후 Pages 배포 |
+| `.github/workflows/update.yml` | 약 10분 간격으로 수집 후 Pages 배포 |
 
 ## 순위는 조회수가 아니다
 
