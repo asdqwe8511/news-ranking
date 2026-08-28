@@ -41,8 +41,10 @@
   .tab.on{background:var(--tx);color:var(--card)}
 
   .filters{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  /* font-size는 16px 미만으로 낮추지 말 것.
+     모바일 브라우저는 16px 미만 입력창을 탭하면 화면 전체를 확대하고 그대로 둔다. */
   select,input[type=search]{border:1px solid var(--line);background:var(--card);color:var(--tx);
-       border-radius:6px;padding:5px 8px;font-size:13px;font-family:inherit}
+       border-radius:6px;padding:5px 8px;font-size:16px;font-family:inherit}
   input[type=search]{flex:1;min-width:130px}
 
   main{max-width:960px;margin:0 auto;padding:10px 16px 60px}

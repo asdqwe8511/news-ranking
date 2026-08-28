@@ -46,11 +46,10 @@ jobs:
       - name: 사이트 빌드
         run: node build-pages.js
 
-      # enablement: true 면 저장소 Settings에서 손으로 켜지 않아도
-      # 워크플로가 Pages를 직접 활성화한다 (source = GitHub Actions)
+      # Pages는 저장소 Settings -> Pages -> Source 를 'GitHub Actions'로
+      # 한 번 켜 두어야 한다. enablement: true 로 워크플로가 직접 켜는 것은
+      # GITHUB_TOKEN 권한 부족으로 실패했다 (2026-08-27 확인).
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
