@@ -16,6 +16,29 @@ const SECTIONS = {
   100: '정치', 101: '경제', 102: '사회',
   103: '생활/문화', 104: '세계', 105: 'IT/과학',
 };
+
+// 네이버 세부 분야(sid1/sid2). 큰 분야만으로는 여행·요리 같은 관심사가 묻혀서 따로 뽑는다.
+// 여러 코드를 같은 이름에 묶어도 된다 (증권+금융 -> 재테크).
+const SUBSECTIONS = [
+  ['101/258', '재테크'],    // 증권
+  ['101/259', '재테크'],    // 금융
+  ['101/260', '부동산'],
+  ['103/237', '여행'],      // 여행/레저
+  ['103/238', '요리'],      // 음식/맛집
+  ['103/241', '건강'],      // 건강정보
+  ['103/376', '패션/뷰티'],
+  ['103/239', '자동차'],    // 자동차/시승기
+  ['103/245', '리빙'],      // 생활문화 일반
+];
+// 세부 분야는 페이지당 140건씩 나온다. 전부 담으면 댓글 조회가 과해져 상위만 쓴다.
+const SUB_LIMIT = 30;
+
+// 화면 드롭다운에 보일 순서 (여기 없는 이름은 뒤에 붙는다)
+const SECTION_ORDER = [
+  '정치', '경제', '재테크', '부동산', '사회', '세계', 'IT/과학',
+  '연예', '스포츠', '여행', '요리', '건강', '패션/뷰티', '자동차', '리빙',
+  '생활/문화', '기타',
+];
 // 댓글 API templateId -> 섹션명
 const TPL_SECTION = {
   politics: '정치', economy: '경제', society: '사회',
@@ -135,9 +158,17 @@ async function main() {
         id, url: r.url, oid: r.oid, aid: r.aid, title: r.title, press: r.press,
         section: r.section || '', time: r.time || '',
         viewRank: null, commentRank: null, rankScore: 0, ranked: false,
+        secRank: 0,
       });
     }
     return byId.get(id);
+  };
+
+  // 분야는 구체적인 출처가 이긴다.
+  //   3 세부 분야(여행/요리…)  2 댓글 API 분류(연예/스포츠를 알 수 있는 유일한 경로)
+  //   1 큰 분야 페이지          0 미지정
+  const setSection = (a, name, rank) => {
+    if (name && rank > a.secRank) { a.section = name; a.secRank = rank; }
   };
 
   // 1) 많이 본 뉴스 = 조회순
@@ -174,10 +205,26 @@ async function main() {
     try { html = await getText('https://news.naver.com/section/' + sid); }
     catch (e) { console.error('  ! 섹션 ' + name + ' 실패: ' + e.message); continue; }
     const rows = parseSection(html, name);
-    console.log('  섹션 ' + name.padEnd(6) + ' ' + rows.length + '건');
+    console.log('  섹션 ' + name.padEnd(7) + ' ' + rows.length + '건');
     for (const r of rows) {
       const a = get(r);
-      if (!a.section) a.section = name;
+      setSection(a, name, 1);
+      if (!a.time) a.time = r.time;
+      if (!a.press && r.press) a.press = r.press;
+      if (!imgs[a.id] && r.image) imgs[a.id] = r.image;
+    }
+  }
+
+  // 2-2) 세부 분야 (여행·요리·재테크 등) — 상위 SUB_LIMIT 건씩만
+  for (const [code, name] of SUBSECTIONS) {
+    let html;
+    try { html = await getText('https://news.naver.com/breakingnews/section/' + code); }
+    catch (e) { console.error('  ! 세부 ' + name + ' 실패: ' + e.message); continue; }
+    const rows = parseSection(html, name).slice(0, SUB_LIMIT);
+    console.log('  세부 ' + name.padEnd(7) + ' ' + rows.length + '건');
+    for (const r of rows) {
+      const a = get(r);
+      setSection(a, name, 3);
       if (!a.time) a.time = r.time;
       if (!a.press && r.press) a.press = r.press;
       if (!imgs[a.id] && r.image) imgs[a.id] = r.image;
@@ -195,7 +242,8 @@ async function main() {
   const eng = await pool(list, 15, (a) => fetchEngagement(a.oid, a.aid));
   list.forEach((a, i) => {
     a.commentCount = (eng[i] && eng[i].total) || 0;
-    if (eng[i] && eng[i].section) a.section = eng[i].section;
+    // 연예·스포츠는 전용 페이지가 JS로 그려져 긁을 수 없어, 이 분류값이 유일한 경로다
+    if (eng[i] && eng[i].section) setSection(a, eng[i].section, 2);
     if (!a.section) a.section = '기타';
   });
 
@@ -206,14 +254,16 @@ async function main() {
   for (const a of list) {
     const p = prev[a.id];
     a.firstSeen = (p && p.firstSeen) || now;
-    a.deltaComment = p ? Math.max(0, a.commentCount - p.commentCount) : 0;
+    // 직전 값이 0이면 "댓글이 없었다"가 아니라 "아직 못 쟀다"인 경우가 많다.
+    // 그걸 증가분으로 세면 측정 공백이 급상승으로 둔갑한다.
+    a.deltaComment = (p && p.commentCount > 0) ? Math.max(0, a.commentCount - p.commentCount) : 0;
     a.prevRank = (p && p.overallRank) || null;
     a.isNew = !p;
     const ageMin = Math.max(1, (now - a.firstSeen) / 60000);
     a.hotScore = Math.round(
       a.rankScore                               // 조회/댓글 랭킹 진입 점수
       + Math.log10(a.commentCount + 1) * 25     // 누적 참여량
-      + a.deltaComment * 1.5                    // 직전 대비 급상승분
+      + Math.min(a.deltaComment, 40) * 1.5      // 급상승분 (한 건이 순위를 독식하지 않게 상한)
       + (ageMin < 180 ? (180 - ageMin) / 8 : 0) // 신선도
     );
   }
@@ -234,7 +284,13 @@ async function main() {
     count: list.length,
     rankedCount: list.filter(a => a.ranked).length,
     presses: [...new Set(list.map(a => a.press))].filter(Boolean).sort(),
-    sections: [...new Set(list.map(a => a.section))].filter(Boolean),
+    // 화면 드롭다운이 그대로 쓰도록 정해진 순서로 내보낸다
+    sections: (() => {
+      const has = new Set(list.map(a => a.section).filter(Boolean));
+      const known = SECTION_ORDER.filter(s => has.has(s));
+      const rest = [...has].filter(s => !SECTION_ORDER.includes(s)).sort();
+      return known.concat(rest);
+    })(),
     items: list,
   }));
 

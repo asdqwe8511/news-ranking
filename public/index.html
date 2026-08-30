@@ -238,7 +238,11 @@ async function load(){
   if (!j){ $('#stat').textContent = '데이터를 불러오지 못했습니다'; return; }
   DATA = j;
   applyMode();
-  const secs = [...new Set(DATA.items.map(i=>i.section))].filter(Boolean).sort();
+  // 수집기가 정해둔 순서를 그대로 쓴다 (정치·경제·재테크… 관심사 순).
+  // 없으면 데이터에서 뽑아 가나다순으로 대체한다.
+  const secs = (DATA.sections && DATA.sections.length)
+    ? DATA.sections
+    : [...new Set(DATA.items.map(i=>i.section))].filter(Boolean).sort();
   fillSelect($('#fSection'), secs, $('#fSection').value);
   fillSelect($('#fPress'), DATA.presses, $('#fPress').value);
   const verb = MODE === 'server' ? ' 갱신' : ' 수집';
