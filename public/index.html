@@ -139,16 +139,15 @@
   .deal-price .plabel{font-size:10.5px;font-weight:700;color:var(--dim);letter-spacing:0}
   .deal-price .won{font-size:11.5px;font-weight:700;margin-left:1px}
   /* 쿠팡 API 에는 정가·할인율이 없다 → 할인율 숫자는 절대 쓰지 않고
-     '와우특가는 "와우"하는 가격'이라는 강조 배지만 둔다. 카드 전체가 파트너스 링크라
+     '"와우"한 특가 확인 →' 강조 배지만 둔다. 카드 전체가 파트너스 링크라
      이 배지를 누르면 그대로 해당 상품으로 이어진다.
-     두 줄 고정(white-space:nowrap)이라 모바일 390px 2열(카드 내용 폭 약 155px)에서도
+     한 줄 고정(white-space:nowrap)이라 모바일 390px 2열(카드 내용 폭 약 155px)에서도
      잘리거나 줄바꿈 없이 그대로 들어간다. */
-  .deal-wow{align-self:flex-start;max-width:100%;display:flex;flex-direction:column;gap:1px;
+  .deal-wow{align-self:flex-start;max-width:100%;display:inline-block;
             border-radius:7px;padding:4px 8px 5px;color:#fff;line-height:1.2;
             background:linear-gradient(135deg,#f97316 0%,#e11d48 100%);
             box-shadow:0 2px 6px rgba(225,29,72,.28)}
-  .deal-wow b{font-size:11.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
-  .deal-wow i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;opacity:.97}
+  .deal-wow b{font-size:11px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
   .deal-wow-line{margin:2px 0 6px;font-size:12.5px;font-weight:800;letter-spacing:-.2px;line-height:1.45;color:#c2410c}
   .deal-wow-line .dim{font-weight:600;color:var(--dim)}
   @media (prefers-color-scheme:dark){
@@ -471,8 +470,7 @@ function dealPrice(price){
       el('span', { class: 'plabel' }, '일반가'),
       n.toLocaleString('ko-KR'), el('span', { class: 'won' }, '원')),
     el('span', { class: 'deal-wow' },
-      el('b', {}, '와우특가 🔥'),
-      el('i', {}, '"와우"하는 가격 →')
+      el('b', {}, '"와우"한 특가 확인 →')
     )
   );
 }
@@ -653,8 +651,7 @@ function dealsUI(){
   grid.appendChild(bannerSlot());          // 배너는 여기서 한 번만 붙인다
   const empty = el('div', { class: 'empty' }, '');
   const wowLine = el('p', { class: 'deal-wow-line' },
-    el('span', { class: 'dim' }, '일반가격은 이렇지만, '),
-    '와우특가는 "와우"하는 가격! 눌러서 더 싼 특가를 확인하세요.');
+    '일반가격보다 얼마나 싼지 확인하러 가볼까요??');
   const sec = el('section', { class: 'sec' },
     el('div', { class: 'sechead' }, el('h2', {}, '🔥 오늘의 핫딜'), meta),
     wowLine,

@@ -22,12 +22,14 @@ test('쿠팡 파트너스 다이나믹배너 설정(트래킹 코드·PC/모바�
   assert.match(html, /mobile:\s*\{\s*id:\s*1031752,\s*width:\s*680,\s*height:\s*140\s*\}/);
 });
 
-test('가격에 일반가 라벨과 와우특가 강조 배지·섹션 강조 문구가 있고, 임의 할인율 숫자는 없다', () => {
+test('가격에 일반가 라벨과 "와우"한 특가 확인 배지·섹션 슬로건이 있고, 임의 할인율 숫자는 없다', () => {
   assert.match(html, /'일반가'/);
-  assert.match(html, /'와우특가 🔥'/);
-  assert.match(html, /'"와우"하는 가격 →'/);
-  assert.match(html, /'일반가격은 이렇지만, '/);
-  assert.match(html, /'와우특가는 "와우"하는 가격! 눌러서 더 싼 특가를 확인하세요.'/);
+  assert.match(html, /'"와우"한 특가 확인 →'/);
+  assert.match(html, /'일반가격보다 얼마나 싼지 확인하러 가볼까요\?\?'/);
+  // 이전 문구가 남아 있지 않다
+  assert.equal(html.includes('와우특가 🔥'), false);
+  assert.equal(html.includes('일반가격은 이렇지만'), false);
+  assert.equal(html.includes('하는 가격 →'), false);
   // 공식 API 에 정가·할인율이 없으므로 할인율을 계산·표시하는 코드/문구를 두지 않는다.
   assert.equal(/discount|originalPrice|listPrice|salePrice/i.test(html), false);
   const script = html.slice(html.lastIndexOf('<script>'));
