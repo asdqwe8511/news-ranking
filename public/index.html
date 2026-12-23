@@ -93,7 +93,7 @@
   .empty{text-align:center;color:var(--dim);padding:60px 0;font-size:14px}
   .note{max-width:960px;margin:0 auto;padding:14px 16px 40px;font-size:11.5px;color:var(--dim);line-height:1.7}
 
-  /* ── 뷰 탭 (뉴스 / 핫딜 / 찜) ─────────────────────────────────── */
+  /* ── 뷰 탭 (핫딜 / 뉴스 / 찜) ─────────────────────────────────── */
   /* author의 display:flex 가 UA의 [hidden]을 덮어쓰지 않도록 강제한다 */
   [hidden]{display:none !important}
   .viewtabs{display:flex;gap:6px;margin-top:10px}
@@ -167,13 +167,13 @@
     </div>
 
     <nav class="viewtabs" id="viewTabs" aria-label="화면 전환">
-      <button class="vtab on" data-view="news">📰 뉴스 랭킹</button>
-      <button class="vtab" data-view="deals">🔥 핫딜 랭킹</button>
+      <button class="vtab on" data-view="deals">🔥 핫딜 랭킹</button>
+      <button class="vtab" data-view="news">📰 뉴스 랭킹</button>
       <button class="vtab" data-view="fav">★ 찜 <span class="cnt" id="favCount">0</span></button>
     </nav>
 
-    <!-- 뉴스 랭킹 전용: 기존 정렬 탭·필터 그대로 -->
-    <div id="newsControls">
+    <!-- 뉴스 랭킹 전용: 기존 정렬 탭·필터 그대로 (기본 화면은 핫딜이라 처음엔 숨김) -->
+    <div id="newsControls" hidden>
       <div class="tabs" id="tabs">
         <button class="tab on" data-sort="hot">실시간 인기</button>
         <button class="tab" data-sort="view">조회 랭킹순</button>
@@ -189,7 +189,7 @@
     </div>
 
     <!-- 핫딜 랭킹 전용 필터 -->
-    <div class="filters" id="dealFilters" hidden>
+    <div class="filters" id="dealFilters">
       <select id="dSort" aria-label="핫딜 정렬">
         <option value="rank">추천순</option>
         <option value="low">낮은 가격순</option>
@@ -202,8 +202,8 @@
 </header>
 
 <main>
-  <div id="viewNews"><div id="list" class="empty">불러오는 중…</div></div>
-  <div id="viewDeals" hidden><div id="dealContent"></div></div>
+  <div id="viewNews" hidden><div id="list" class="empty">불러오는 중…</div></div>
+  <div id="viewDeals"><div id="dealContent"></div></div>
   <div id="viewFav" hidden><div id="favContent"></div></div>
 </main>
 
@@ -220,7 +220,7 @@
 <script>
 let DATA = null, sort = 'hot';
 let DEALS = null;
-let VIEW = 'news';    // news | deals | fav
+let VIEW = 'deals';   // deals(기본) | news | fav
 let dealSort = 'rank';
 const FAV_KEY = 'hotdeal_trend_favs_v1';
 const DEFAULT_DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
@@ -639,13 +639,20 @@ function renderFavs(){
   clearEl(box);
   box.appendChild(favsView());
 }
+/* 해시 → 뷰. 해시가 없는 기본 주소(https://asdqwe8511.github.io/news-ranking/)는 핫딜 랭킹.
+   #hotdeal 도 핫딜(기존 홍보 링크 그대로), #news 는 뉴스 랭킹, #fav 는 찜. */
+function viewFromHash(h){
+  if (h === '#news') return 'news';
+  if (h === '#fav') return 'fav';
+  return 'deals';
+}
 function renderView(){
   if (VIEW === 'news') render();
   else if (VIEW === 'deals') renderDeals();
   else if (VIEW === 'fav') renderFavs();
 }
 function setView(v){
-  if (v !== 'news' && v !== 'deals' && v !== 'fav') v = 'news';
+  if (v !== 'news' && v !== 'deals' && v !== 'fav') v = 'deals';
   VIEW = v;
   document.querySelectorAll('#viewTabs .vtab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
   $('#newsControls').hidden = v !== 'news';
@@ -654,8 +661,9 @@ function setView(v){
   $('#viewDeals').hidden = v !== 'deals';
   $('#viewFav').hidden = v !== 'fav';
   renderView();
-  // 해시만 갱신한다 (뒤로가기 기록을 늘리지 않는다). 홍보 링크: …/news-ranking/#hotdeal
-  const h = v === 'deals' ? '#hotdeal' : v === 'fav' ? '#fav' : '';
+  // 해시만 갱신한다 (뒤로가기 기록을 늘리지 않는다).
+  // 홍보 링크: …/news-ranking/#hotdeal · 뉴스: #news · 찜: #fav (해시 없는 기본 주소도 핫딜)
+  const h = v === 'deals' ? '#hotdeal' : v === 'fav' ? '#fav' : '#news';
   try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {}
 }
 
@@ -692,13 +700,13 @@ $('#btnRefresh').addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', () => {
-  const v = location.hash === '#hotdeal' ? 'deals' : location.hash === '#fav' ? 'fav' : 'news';
+  const v = viewFromHash(location.hash);
   if (v !== VIEW) setView(v);
 });
 
 /* ═════════════════ 초기 로드 ═════════════════ */
 updateFavCount();
-setView(location.hash === '#hotdeal' ? 'deals' : location.hash === '#fav' ? 'fav' : 'news');
+setView(viewFromHash(location.hash));
 
 // 스냅샷은 갱신될 일이 없으므로 폴링하지 않는다 (뉴스 30초 주기 그대로)
 load().then(() => { if (MODE !== 'snapshot') setInterval(load, 30000); });
