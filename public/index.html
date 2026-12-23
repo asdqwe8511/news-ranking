@@ -134,8 +134,18 @@
     .badge.rocket{background:#1e3a5f;color:#93c5fd}
     .badge.free{background:#14432a;color:#86efac}
   }
-  .deal-price{font-size:15px;font-weight:800;letter-spacing:-.3px;margin-top:auto;color:var(--tx);white-space:nowrap}
+  .deal-pricing{margin-top:auto;display:flex;flex-direction:column;gap:3px}
+  .deal-price{display:flex;align-items:baseline;gap:4px;font-size:15px;font-weight:800;letter-spacing:-.3px;color:var(--tx);white-space:nowrap}
+  .deal-price .plabel{font-size:10.5px;font-weight:700;color:var(--dim);letter-spacing:0}
   .deal-price .won{font-size:11.5px;font-weight:700;margin-left:1px}
+  /* 쿠팡 API 에는 정가·할인율이 없다 → 할인율 숫자는 절대 쓰지 않고 '와우 할인은 쿠팡에서 확인' CTA 만 둔다.
+     카드 전체가 파트너스 링크라 이 배지를 누르면 그대로 해당 상품으로 이어진다. */
+  .deal-wow{align-self:flex-start;max-width:100%;border-radius:5px;padding:2px 5px;background:#fff1e6;color:#c2410c;
+            font-size:10px;font-weight:800;line-height:1.4;letter-spacing:-.01em;
+            white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (prefers-color-scheme:dark){
+    .deal-wow{background:#3a2210;color:#fdba74}
+  }
   .favbtn{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;
           background:rgba(255,255,255,.9);color:#9ca3af;font-size:16px;line-height:1;font-weight:700;
           box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -447,7 +457,12 @@ function updateFavCount(){ $('#favCount').textContent = String(favs.length); }
 
 function dealPrice(price){
   const n = Number(price) || 0;
-  return el('div', { class: 'deal-price' }, n.toLocaleString('ko-KR'), el('span', { class: 'won' }, '원'));
+  return el('div', { class: 'deal-pricing' },
+    el('div', { class: 'deal-price' },
+      el('span', { class: 'plabel' }, '일반판매가'),
+      n.toLocaleString('ko-KR'), el('span', { class: 'won' }, '원')),
+    el('span', { class: 'deal-wow' }, '와우 할인 쿠팡에서 확인 →')
+  );
 }
 
 function dealCard(d){

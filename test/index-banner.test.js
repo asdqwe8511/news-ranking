@@ -22,6 +22,15 @@ test('쿠팡 파트너스 다이나믹배너 설정(트래킹 코드·PC/모바�
   assert.match(html, /mobile:\s*\{\s*id:\s*1031752,\s*width:\s*680,\s*height:\s*140\s*\}/);
 });
 
+test('가격에 일반판매가 라벨과 와우 할인 CTA가 있고, 임의 할인율 숫자는 없다', () => {
+  assert.match(html, /'일반판매가'/);
+  assert.match(html, /'와우 할인 쿠팡에서 확인 →'/);
+  // 공식 API 에 정가·할인율이 없으므로 할인율을 계산·표시하는 코드/문구를 두지 않는다.
+  assert.equal(/discount|originalPrice|listPrice|salePrice/i.test(html), false);
+  const script = html.slice(html.lastIndexOf('<script>'));
+  assert.equal(script.includes('%'), false);   // JS 에서 % 를 만들지 않는다
+});
+
 test('g.js 는 컨테이너(container) 지정으로 한 번만 마운트하고, 재렌더 때 배너 노드를 유지한다', () => {
   assert.match(html, /container:\s*bannerInner/);
   assert.match(html, /if \(bannerEl\) return bannerEl;/);          // 배너 컨테이너는 한 번만 생성
