@@ -43,8 +43,12 @@ node server.js
   기본 `COUPANG_SUB_ID`는 `news-ranking`.
 - **필수 고지 문구**: `이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.`
   → 핫딜 섹션 제목 바로 아래(카드 0개일 때도) + 페이지 하단 `.note` 맨 위. 지우지 말 것.
-- **다이나믹배너 자리**: `bannerSlot()` — 핫딜 그리드 **3번째 카드 아래**(`grid-column:1/-1`).
-  실제 발급 스니펫이 없으면 자리표시자를 그대로 둔다.
+- **다이나믹배너**: `bannerSlot()` — 핫딜 그리드 **3번째 카드 아래**(`grid-column:1/-1`).
+  쿠팡 파트너스 `trackingCode: AF2918695`, `template: carousel`, `subId: news-ranking`.
+  PC `1040×84`(id 1031751) / 모바일(≤600px) `680×140`(id 1031752)을 `transform: scale()` 로 컨테이너 폭에 맞춰 축소한다.
+  `g.js` 는 한 번만 로드하고, 배너 컨테이너·섹션 뼈대는 한 번만 만들어 DOM에 그대로 둔다(재렌더 시 카드 `.deal` 만 교체,
+  배너 위치는 CSS `order` — 카드 0~2는 order 0~2, 배너 3, 나머지 카드 4+). `new PartnersCoupang.G({... container})` 로 이 자리에만 삽입.
+  카드가 3개 미만이면 버튼은 숨김(`hidden`). 시나리오랩과 같은 배너 ID·추적 코드를 공유한다.
 - **`[hidden]` CSS 함정**: `.filters`·`.tabs`처럼 `display:flex`인 요소는 UA의 `[hidden]{display:none}`을 덮어쓴다.
   그래서 CSS에 `[hidden]{display:none !important}`를 반드시 둔다(없으면 실브라우저에서 다른 뷰 필터가 안 숨는다).
 - **시크릿**: `COUPANG_ACCESS_KEY`·`COUPANG_SECRET_KEY`(필수), `COUPANG_SUB_ID`(선택) — GitHub Secrets로만 읽는다.
@@ -164,3 +168,4 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
 | 2026-08-27 | 휴대폰·타 PC 지원. 화면 1개가 3개 환경을 자동 감지하도록 변경, 포트 5195로 이동, GitHub Pages 워크플로 추가 |
 | 2026-12-23 | 핫딜 탭 통합(feat/hotdeal-tab): 뷰 탭(뉴스/핫딜/찜), collect-coupang.js·deals.json, 180분 캐시, [hidden] 버그 수정, 워크플로에 테스트·핫딜 단계·cron 1분 이동 |
 | 2026-12-23 | 기본 첫 화면을 🔥 핫딜 랭킹으로 변경: 뷰 탭 순서 핫딜→뉴스→찜, 해시 없으면 핫딜, `#news` 뉴스, `#hotdeal` 핫딜, `#fav` 찜 |
+| 2026-12-23 | 쿠팡 다이나믹배너 삽입(AF2918695 · PC 1040×84 / 모바일 680×140): 자리표시자 제거, 반응형 스케일·재렌더 유지·g.js 1회 로드 |

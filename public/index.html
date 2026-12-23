@@ -142,9 +142,14 @@
   .favbtn.on{color:#f59e0b}
   .favbtn.mini{position:static;width:26px;height:26px;font-size:14px;background:transparent;box-shadow:none;flex:0 0 auto}
 
-  /* 쿠팡 다이나믹배너 삽입 자리: 핫딜 3번째 카드 아래에 전체 폭으로 들어간다 */
-  .banner-slot{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;background:var(--card);
-               color:var(--dim);font-size:12px;text-align:center;padding:18px 12px}
+  /* 쿠팡 다이나믹배너: 핫딜 그리드 3번째 카드 아래 전체 폭.
+     원본 크기(PC 1040×84 · 모바일 680×140)로 그린 뒤 컨테이너 폭에 맞춰 비율을 유지하며 축소한다.
+     바깥 .coupang-banner 는 overflow:hidden + max-width:100% 라 좁은 화면에서도 가로 스크롤이 생기지 않는다. */
+  .coupang-banner{grid-column:1/-1;display:flex;justify-content:center;width:100%;max-width:100%;
+                  overflow:hidden;background:var(--card);border-radius:12px}
+  .coupang-banner-viewport{position:relative;flex:0 0 auto;max-width:100%;overflow:hidden}
+  .coupang-banner-inner{transform-origin:top left;font-size:0;line-height:0;overflow:hidden}
+  .coupang-banner-inner iframe{display:block;max-width:none;border:0}
 
   .note p{margin:0 0 4px}
   .note .disc{color:var(--tx);font-weight:700}
@@ -490,49 +495,168 @@ function dealCard(d){
   return card;
 }
 
-/* 쿠팡 다이나믹배너 삽입 자리.
-   ────────────────────────────────────────────────────────────────
-   ▶ 쿠팡 파트너스에서 발급받은 다이나믹배너 코드를 이 자리에 넣으세요.
-     (bannerSlot() 이 반환하는 요소를 실제 배너 <script>/<div> 로 바꾸거나,
-      배포용 배너 스니펫을 여기에 붙여넣으면 됩니다)
-   ▶ 위치: 핫딜 카드 3번째 아래 (grid-column: 1/-1 로 전체 폭)
-   ──────────────────────────────────────────────────────────────── */
-function bannerSlot(){
-  return el('div', { class: 'banner-slot', id: 'coupangBannerSlot', 'data-slot': 'coupang-dynamic-banner' },
-    '쿠팡 다이나믹배너 자리 — index.html의 bannerSlot() 위치에 배너 코드를 붙여넣으세요');
+/* ═════════════════ 쿠팡 파트너스 다이나믹배너 ═════════════════
+   위치: 핫딜 그리드 3번째 카드 아래 (grid-column: 1/-1 로 전체 폭).
+   - 시나리오랩과 같은 파트너 코드(AF2918695). PC 1040×84 (id 1031751) · 모바일 680×140 (id 1031752).
+   - g.js 는 한 번만 받고, 폭 구간(600px)이 바뀔 때만 다시 마운트한다.
+   - 재렌더(정렬·필터·검색·탭 전환) 때는 이 컨테이너를 DOM에 그대로 두고 카드만 갈아 끼운다
+     → g.js 중복 로드·배너 2중 생성·배너 사라짐이 없다. */
+const COUPANG_BANNER = {
+  script: 'https://ads-partners.coupang.com/g.js',
+  trackingCode: 'AF2918695',
+  template: 'carousel',
+  subId: 'news-ranking',
+  desktop: { id: 1031751, width: 1040, height: 84 },
+  mobile:  { id: 1031752, width: 680, height: 140 },
+};
+let bannerEl = null, bannerViewport = null, bannerInner = null;
+let bannerMode = null;            // 지금 마운트된 크기 구간: 'desktop' | 'mobile'
+let coupangScriptPromise = null;
+let bannerResizeObserver = null;
+let bannerMediaQuery = null;
+let bannerObserved = false;
+
+function isNarrowScreen(){
+  return !!(window.matchMedia && window.matchMedia('(max-width:600px)').matches);
 }
 
-function dealsSection(items, opts){
-  const o = opts || {};
-  const sec = el('section', { class: 'sec' });
-  const updated = DEALS && DEALS.updatedAt ? ' · ' + agoLong(DEALS.updatedAt) + ' 갱신' : '';
-  const head = el('div', { class: 'sechead' },
-    el('h2', {}, '🔥 오늘의 핫딜'),
-    el('span', { class: 'secmeta' }, '쿠팡 골드박스' + updated),
-    o.more ? el('button', { class: 'more', type: 'button', onclick: () => setView('deals') }, '핫딜 전체 →') : null
-  );
-  const disc = el('p', { class: 'disclosure' }, (DEALS && DEALS.disclosure) || DEFAULT_DISCLOSURE);
-  sec.appendChild(head);
-  sec.appendChild(disc);
+function ensureCoupangScript(){
+  if (window.PartnersCoupang && window.PartnersCoupang.G) return Promise.resolve();
+  if (coupangScriptPromise) return coupangScriptPromise;
+  coupangScriptPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = COUPANG_BANNER.script;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      coupangScriptPromise = null;
+      s.remove();
+      reject(new Error('쿠팡 파트너스 배너 스크립트를 불러오지 못했습니다.'));
+    };
+    document.head.appendChild(s);
+  });
+  return coupangScriptPromise;
+}
 
-  if (!items.length){
-    sec.appendChild(el('div', { class: 'empty' },
-      DEALS && DEALS.updatedAt
-        ? '조건에 맞는 핫딜이 없습니다.'
-        : '핫딜 데이터를 준비 중입니다. 쿠팡 파트너스 API 키(Secrets)가 등록되면 골드박스 특가가 3시간 주기로 자동으로 채워집니다.'));
-    return sec;
+/* 배너 원본 크기를 컨테이너 폭에 맞춰 비율을 유지하며 축소한다 (가로 오버플로 방지) */
+function fitCoupangBanner(){
+  if (!bannerEl || !bannerViewport || !bannerInner || !bannerMode) return;
+  const size = COUPANG_BANNER[bannerMode];
+  const avail = bannerEl.clientWidth;
+  if (!avail) return;                       // 숨김 상태이거나 아직 DOM에 붙기 전
+  const s = Math.min(1, avail / size.width);
+  bannerInner.style.width = size.width + 'px';
+  bannerInner.style.height = size.height + 'px';
+  bannerInner.style.transform = 'scale(' + s + ')';
+  bannerViewport.style.width = Math.floor(size.width * s) + 'px';
+  bannerViewport.style.height = Math.floor(size.height * s) + 'px';
+}
+
+/* 지금 폭 구간에 맞는 배너를 컨테이너에 마운트한다. g.js 는 한 번만 받는다. */
+function mountCoupangBanner(force){
+  if (!bannerEl || !bannerInner) return;
+  const mode = isNarrowScreen() ? 'mobile' : 'desktop';
+  if (!force && bannerMode === mode) return;
+  bannerMode = mode;
+  const size = COUPANG_BANNER[mode];
+  clearEl(bannerInner);                     // 이전 폭 구간의 ins/iframe 제거
+  bannerEl.setAttribute('data-banner-id', String(size.id));
+  fitCoupangBanner();
+  ensureCoupangScript().then(() => {
+    if (bannerMode !== mode) return;        // 로드 중에 폭 구간이 바뀌면 최신 호출이 처리한다
+    const G = window.PartnersCoupang && window.PartnersCoupang.G;
+    if (!G){ bannerMode = null; return; }
+    new G({                                 // 공식 파라미터 + container 로 이 자리에만 삽입
+      id: size.id,
+      template: COUPANG_BANNER.template,
+      trackingCode: COUPANG_BANNER.trackingCode,
+      subId: COUPANG_BANNER.subId,
+      width: String(size.width),
+      height: String(size.height),
+      tsource: '',
+      container: bannerInner,
+    });
+  }).catch(() => { bannerMode = null; });   // 실패하면 다음 렌더·리사이즈 때 다시 시도
+}
+
+/* 핫딜 그리드에 한 번만 만드는 배너 컨테이너. 재렌더 때도 같은 노드를 그대로 쓴다. */
+function bannerSlot(){
+  if (bannerEl) return bannerEl;
+  bannerViewport = el('div', { class: 'coupang-banner-viewport' });
+  bannerInner = el('div', { class: 'coupang-banner-inner' });
+  bannerViewport.appendChild(bannerInner);
+  bannerEl = el('aside', {
+    class: 'coupang-banner', id: 'coupangBannerSlot', 'data-slot': 'coupang-dynamic-banner',
+    'aria-label': '쿠팡 파트너스 추천 상품',
+  }, bannerViewport);
+  bannerEl.style.order = '3';               // 3번째 카드(order 0~2) 뒤 · 나머지 카드(order 4+) 앞
+  bannerEl.hidden = true;                   // 카드가 3개 미만이면 숨김 (renderDealGrid 가 제어)
+
+  if (window.ResizeObserver && !bannerResizeObserver){
+    bannerResizeObserver = new ResizeObserver(fitCoupangBanner);
   }
+  if (window.matchMedia && !bannerMediaQuery){
+    bannerMediaQuery = window.matchMedia('(max-width:600px)');
+    const onModeChange = () => mountCoupangBanner(false);
+    if (bannerMediaQuery.addEventListener) bannerMediaQuery.addEventListener('change', onModeChange);
+    else if (bannerMediaQuery.addListener) bannerMediaQuery.addListener(onModeChange);
+  }
+  mountCoupangBanner(true);
+  return bannerEl;
+}
+
+/* 배너 컨테이너가 DOM에 붙은 뒤에 크기 관찰을 시작한다 */
+function observeBanner(){
+  if (bannerObserved || !bannerEl) return;
+  bannerObserved = true;
+  if (bannerResizeObserver) bannerResizeObserver.observe(bannerEl);
+  else window.addEventListener('resize', fitCoupangBanner);
+  fitCoupangBanner();
+}
+
+/* ═════════════════ 핫딜 섹션 ═════════════════
+   재렌더마다 통째로 비우면 배너 iframe 이 사라지므로, 섹션 뼈대와 배너는 한 번만 만들고
+   renderDealGrid 는 카드(.deal)만 갈아 끼운다. */
+let dealUI = null;
+function dealsUI(){
+  if (dealUI) return dealUI;
+  const meta = el('span', { class: 'secmeta' }, '쿠팡 골드박스');
+  const disc = el('p', { class: 'disclosure' }, DEFAULT_DISCLOSURE);
   const grid = el('div', { class: 'grid' });
+  grid.appendChild(bannerSlot());          // 배너는 여기서 한 번만 붙인다
+  const empty = el('div', { class: 'empty' }, '');
+  const sec = el('section', { class: 'sec' },
+    el('div', { class: 'sechead' }, el('h2', {}, '🔥 오늘의 핫딜'), meta),
+    disc, grid, empty);
+  dealUI = { sec, meta, disc, grid, empty };
+  return dealUI;
+}
+
+function renderDealGrid(items){
+  const ui = dealsUI();
+  const updated = DEALS && DEALS.updatedAt ? ' · ' + agoLong(DEALS.updatedAt) + ' 갱신' : '';
+  ui.meta.textContent = '쿠팡 골드박스' + updated;
+  ui.disc.textContent = (DEALS && DEALS.disclosure) || DEFAULT_DISCLOSURE;
+
+  ui.grid.querySelectorAll('.deal').forEach(n => n.remove());
   let n = 0;
   for (const d of items){
     const c = dealCard(d);
     if (!c) continue;
-    grid.appendChild(c);
+    c.style.order = String(n < 3 ? n : n + 1);   // 3번째 카드 다음이 배너(order 3)
+    ui.grid.appendChild(c);
     n++;
-    if (n === 3) grid.appendChild(bannerSlot()); // 3번째 상품 아래에 배너 자리
   }
-  sec.appendChild(grid);
-  return sec;
+  bannerEl.style.order = '3';
+  bannerEl.hidden = n < 3;
+  ui.grid.hidden = n === 0;
+  ui.empty.hidden = n !== 0;
+  if (n === 0){
+    ui.empty.textContent = DEALS && DEALS.updatedAt
+      ? '조건에 맞는 핫딜이 없습니다.'
+      : '핫딜 데이터를 준비 중입니다. 쿠팡 파트너스 API 키(Secrets)가 등록되면 골드박스 특가가 3시간 주기로 자동으로 채워집니다.';
+  }
+  observeBanner();
 }
 
 function filteredDeals(){
@@ -630,9 +754,13 @@ function favsView(){
 /* ═════════════════ 뷰 전환 & 렌더 ═════════════════ */
 function renderDeals(){
   const box = $('#dealContent');
-  clearEl(box);
-  if (!DEALS){ box.appendChild(el('div', { class: 'empty' }, '불러오는 중…')); return; }
-  box.appendChild(dealsSection(filteredDeals(), {}));
+  if (!DEALS){ clearEl(box); box.appendChild(el('div', { class: 'empty' }, '불러오는 중…')); return; }
+  const ui = dealsUI();
+  if (box.childNodes.length !== 1 || box.firstChild !== ui.sec){
+    clearEl(box);
+    box.appendChild(ui.sec);       // 뼈대(배너 포함)는 한 번만 붙이고, 이후엔 이 노드를 그대로 둔다
+  }
+  renderDealGrid(filteredDeals());
 }
 function renderFavs(){
   const box = $('#favContent');
