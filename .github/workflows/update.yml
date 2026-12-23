@@ -1,11 +1,13 @@
-name: 뉴스 수집 및 배포
+name: 뉴스·핫딜 수집 및 배포
 
 on:
   schedule:
     # 10분마다. 정각·5분 단위는 전 세계 작업이 몰려 큐에서 밀리거나 통째로 건너뛰므로
     # 일부러 어긋난 분에 돌린다. (2026-08-27 '*/15'로 뒀더니 2시간 반 동안 한 번도 안 돌았다)
     # GitHub은 예약 실행 시각을 보장하지 않는다. 밀리면 다음 주기에 따라잡는다.
-    - cron: '3,13,23,33,43,53 * * * *'
+    # 2026-12-23: 60일 무커밋으로 disabled_inactivity 처리된 예약 워크플로를 되살리기 위해
+    #             cron 값을 1분 옮겨 재활성화 문서 경로를 탄다(3→4).
+    - cron: '4,14,24,34,44,54 * * * *'
   workflow_dispatch:      # Actions 탭에서 손으로 즉시 실행
   push:
     branches: [main]
@@ -15,7 +17,7 @@ permissions:
   pages: write
   id-token: write
 
-# 배포가 겹치지 않게 한 번에 하나만
+# 배포가 겹치지 않게 한 번에 하나만 (뉴스·핫딜 워크플로를 하나로 합쳐 경합을 막는다)
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -33,17 +35,42 @@ jobs:
         with:
           node-version: '20'
 
+      # 핫딜 수집기(collect-coupang.js)의 오프라인 단위 테스트. 외부 네트워크·시크릿 불필요.
+      - name: 단위 테스트 (오프라인)
+        run: node --test test/
+
       # 순위 변동(▲▼)과 급상승은 직전 수집과 비교해야 나온다.
       # 러너는 매번 새로 뜨므로 data/prev.json 을 캐시로 넘겨준다.
-      - name: 직전 스냅샷 복원
+      - name: 직전 뉴스 스냅샷 복원
         uses: actions/cache@v4
         with:
           path: data/prev.json
           key: news-prev-${{ github.run_id }}
           restore-keys: news-prev-
 
+      # 쿠팡 핫딜 캐시도 러너 밖으로 넘겨야 updatedAt 을 보고 "3시간 지났을 때만 호출"이 동작한다.
+      - name: 직전 핫딜 캐시 복원
+        uses: actions/cache@v4
+        with:
+          path: data/deals.json
+          key: deals-cache-${{ github.run_id }}
+          restore-keys: deals-cache-
+
       - name: 뉴스 수집
         run: node collect.js
+
+      # 쿠팡 파트너스 키는 오직 GitHub Secrets(환경변수)에서만 읽는다. 코드에 하드코딩하지 않는다.
+      # 키가 없으면 collect-coupang.js 가 조용히 건너뛰고, 기존 data/deals.json 캐시를 유지한다.
+      # 내부 캐시(updatedAt 기준 COUPANG_MIN_INTERVAL_MIN=180분)로 실제 API 호출은 3시간에 1회만 일어난다.
+      # 스크립트 자체가 어떤 실패에도 exit 0 + continue-on-error 이중 방어로 뉴스 빌드·배포를 막지 않는다.
+      - name: 쿠팡 핫딜 수집 (3시간 캐시 · Secrets 없으면 건너뜀)
+        continue-on-error: true
+        env:
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+          COUPANG_SUB_ID: ${{ secrets.COUPANG_SUB_ID || 'news-ranking' }}
+          COUPANG_MIN_INTERVAL_MIN: '180'
+        run: node collect-coupang.js
 
       - name: 사이트 빌드
         run: node build-pages.js

@@ -4,11 +4,14 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { main: collect } = require('./collect');
+const { main: collectDeals } = require('./collect-coupang');
 
 // 5190은 이 PC의 다른 프로그램이 이미 쓰고 있어 5195를 쓴다 (2026-08-27 확인)
 const PORT = Number(process.env.PORT) || 5195;
 const INTERVAL_MIN = Number(process.env.INTERVAL_MIN) || 3; // 수집 주기(분)
-const DATA = path.join(__dirname, 'data', 'news.json');
+const DATA_DIR = path.join(__dirname, 'data');
+const DATA = path.join(DATA_DIR, 'news.json');
+const DEALS = path.join(DATA_DIR, 'deals.json');
 const PUB = path.join(__dirname, 'public');
 
 let collecting = false;
@@ -26,6 +29,13 @@ async function runCollect(reason) {
     lastError = e.message;
     console.error('  수집 실패:', e.message);
   }
+  // 쿠팡 핫딜은 collect-coupang.js 내부 캐시(기본 180분)가 신선하면 API를 부르지 않는다.
+  // 어떤 실패에도 뉴스 수집·서버를 막지 않는다.
+  try {
+    await collectDeals({ env: process.env });
+  } catch (e) {
+    console.error('  쿠팡 핫딜 수집 실패:', e.message);
+  }
   collecting = false;
   lastRun = Date.now();
   return true;
@@ -37,6 +47,7 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 };
 
 function sendJson(res, code, obj) {
@@ -52,6 +63,16 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/news') {
     fs.readFile(DATA, (err, buf) => {
       if (err) return sendJson(res, 503, { error: '아직 수집 전입니다', collecting });
+      res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
+      res.end(buf);
+    });
+    return;
+  }
+
+  // 핫딜 데이터 (골드박스 캐시)
+  if (p === '/api/deals') {
+    fs.readFile(DEALS, (err, buf) => {
+      if (err) return sendJson(res, 503, { error: '아직 핫딜 데이터가 없습니다', collecting });
       res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
       res.end(buf);
     });
@@ -102,9 +123,13 @@ server.listen(PORT, () => {
     console.log('  ' + a.name.padEnd(9) + ' http://' + a.ip + ':' + PORT + '   ← 휴대폰/다른 PC');
   }
   console.log('  (같은 Wi-Fi에서만. 접속이 안 되면 방화벽에서 ' + PORT + ' 포트를 열어야 한다)');
-  console.log('수집 주기: ' + INTERVAL_MIN + '분');
+  console.log('수집 주기: ' + INTERVAL_MIN + '분 · 쿠팡 핫딜: 캐시 기준 180분(COUPANG_MIN_INTERVAL_MIN)');
   const fresh = fs.existsSync(DATA) && (Date.now() - fs.statSync(DATA).mtimeMs) < INTERVAL_MIN * 60000;
-  if (fresh) { lastRun = fs.statSync(DATA).mtimeMs; console.log('기존 데이터가 최신이라 즉시 수집은 건너뜁니다.'); }
+  if (fresh) {
+    lastRun = fs.statSync(DATA).mtimeMs;
+    console.log('기존 데이터가 최신이라 즉시 수집은 건너뜁니다.');
+    collectDeals({ env: process.env }).catch(() => {});
+  }
   else runCollect('시작');
   setInterval(() => runCollect('주기'), INTERVAL_MIN * 60000);
 });

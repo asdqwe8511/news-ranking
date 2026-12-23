@@ -1,7 +1,9 @@
-# 뉴스실시간 — 한국 뉴스 실시간 인기(조회순) 사이트
+# 뉴스실시간 — 한국 뉴스 실시간 인기(조회순) 사이트 + 핫딜 탭
 
 네이버 뉴스의 공개 랭킹과 실제 댓글 수를 모아, 한국 뉴스를 **실시간 인기순으로 한 화면에서** 보는
 로컬 웹사이트. 수집(collect.js) + 로컬 서버(server.js) + 화면(public/index.html) 세 조각으로 되어 있다.
+2026-12-23에 **🔥 핫딜 랭킹(쿠팡 파트너스 골드박스) 탭**과 **★ 찜 탭**을 같은 화면에 통합했다.
+기본 화면은 뉴스 랭킹이고, 핫딜은 `#hotdeal` 해시로 바로 열 수 있다.
 
 ## 목표
 - 지금 한국에서 가장 많이 읽히는 기사를 한 화면에서 순위로 확인한다.
@@ -29,6 +31,27 @@ node server.js
 | 로컬 서버 | 없음 | `public/index.html` 그대로 | 3분마다, 배지 `LIVE` |
 | GitHub Pages | `node build-pages.js` | `site/` (11KB + JSON 348KB) | 약 10분 간격 워크플로(지연 가능), 배지 `자동 갱신` |
 | 아티팩트 발행 | `node build-site.js` | `dist/news-ranking.html` (10MB) | 고정, 배지 `스냅샷` |
+
+## 핫딜 탭 (2026-12-23 통합) — 지켜야 할 것
+- **뉴스 0% 훼손**: 뉴스 마크업·CSS·`render()`·`collect.js`·`news.json` 스키마·30초 폴링은 그대로 둔다.
+  변경은 뷰 탭(`#viewTabs`) + `#newsControls`/`#viewNews`/`#viewDeals`/`#viewFav` 컨테이너로 나눈 것뿐.
+- **핫딜 격리**: `collect-coupang.js`는 시크릿 미등록·네트워크 오류·403/429에도 **exit 0** 으로 끝나고
+  기존 `data/deals.json` 캐시를 유지한다. 워크플로 단계도 `continue-on-error: true`.
+  `build-pages.js`는 `deals.json`이 없어도 `{updatedAt:null, count:0, disclosure, items:[]}`로 빌드한다.
+- **호출 제한**: 골드박스 1회 호출, `data/deals.json`의 `updatedAt` 기준 `COUPANG_MIN_INTERVAL_MIN`(기본 180분,
+  하한 60분) 안이면 캐시 재사용. **403/429는 재시도 금지**(시간당 30회 초과 시 24시간 정지, 3회 누적 시 계정 정지).
+  기본 `COUPANG_SUB_ID`는 `news-ranking`.
+- **필수 고지 문구**: `이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.`
+  → 핫딜 섹션 제목 바로 아래(카드 0개일 때도) + 페이지 하단 `.note` 맨 위. 지우지 말 것.
+- **다이나믹배너 자리**: `bannerSlot()` — 핫딜 그리드 **3번째 카드 아래**(`grid-column:1/-1`).
+  실제 발급 스니펫이 없으면 자리표시자를 그대로 둔다.
+- **`[hidden]` CSS 함정**: `.filters`·`.tabs`처럼 `display:flex`인 요소는 UA의 `[hidden]{display:none}`을 덮어쓴다.
+  그래서 CSS에 `[hidden]{display:none !important}`를 반드시 둔다(없으면 실브라우저에서 다른 뷰 필터가 안 숨는다).
+- **시크릿**: `COUPANG_ACCESS_KEY`·`COUPANG_SECRET_KEY`(필수), `COUPANG_SUB_ID`(선택) — GitHub Secrets로만 읽는다.
+  저장소 → Settings → Secrets and variables → Actions. 코드·로그·커밋에 절대 남기지 않는다.
+- **워크플로 1개**: `update.yml`만 쓴다(`concurrency: pages` 경합 방지). 순서: 단위 테스트 → 캐시 복원 → 뉴스 → 핫딜 → 빌드 → 배포.
+  `data/deals.json`은 `deals-cache-` 캐시로, `data/prev.json`은 `news-prev-` 캐시로 이어받는다.
+- **`sections` 필드**: `build-pages.js`의 `news.json`에 `sections`를 포함한다(뉴스 UI의 분야 셀렉트 순서용).
 
 ## 링크 미리보기 이미지 (og.png)
 `node make-og.js` → 브라우저로 `http://localhost:5199` 접속 → `public/og.png` (1200×630) 생성 후 자동 종료.
@@ -123,6 +146,14 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
   제치고 1위가 되는 일이 생긴다. 급상승 가산에는 상한도 둔다.
 - **자기 LAN IP로 curl 해서 200이 나와도 외부 접속이 되는 게 아니다.** 윈도우는 자기 IP로 가는
   트래픽을 루프백으로 처리해 방화벽을 거치지 않는다. 외부 접속 확인은 실제 다른 기기로만 가능하다.
+- **`[hidden]` 속성은 author CSS의 `display:flex`에 덮인다.** `.filters`·`.tabs`를 숨기려면
+  `[hidden]{display:none !important}`가 CSS에 있어야 한다. jsdom 테스트는 레이아웃을 계산하지 않아 이 버그를 못 잡는다.
+- **공개 저장소에 60일 커밋이 없으면 예약 워크플로가 `disabled_inactivity`로 꺼진다.**
+  2026-10-29에 실제로 꺼져 약 8주간 배포가 멈췄다. cron 값을 바꾼 커밋이 재활성화 경로이며,
+  머지 직후에는 Actions에서 워크플로 state가 `active`인지 확인한다. 이후에도 주기적 커밋이나 활성화 확인이 필요하다.
+- **쿠팡 파트너스 API는 실패해도 재시도하지 않는다.** 403/429는 호출 제한 신호다. 재시도 대신 기존 캐시를 유지한다.
+  `collect-coupang.js`는 어떤 실패에도 exit 0으로 빠져나와 뉴스 빌드·배포를 막지 않는다.
+- **`node --test test/`로 핫딜 수집기 단위 테스트를 돌린다.** 네트워크·시크릿 없이 15개 테스트가 오프라인으로 통과해야 한다.
 
 ## 진행 상황 로그
 | 날짜 | 내용 |
@@ -131,3 +162,4 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
 | 2026-08-27 | 아티팩트 발행(스냅샷). 와이어 서비스 디자인 시도 → 롤백, `public/index.wire.html`에 보관 |
 | 2026-08-30 | 분야 15종으로 세분화(재테크·부동산·여행·요리·건강·패션뷰티·자동차·리빙 추가). 급상승 점수 버그 수정 |
 | 2026-08-27 | 휴대폰·타 PC 지원. 화면 1개가 3개 환경을 자동 감지하도록 변경, 포트 5195로 이동, GitHub Pages 워크플로 추가 |
+| 2026-12-23 | 핫딜 탭 통합(feat/hotdeal-tab): 뷰 탭(뉴스/핫딜/찜), collect-coupang.js·deals.json, 180분 캐시, [hidden] 버그 수정, 워크플로에 테스트·핫딜 단계·cron 1분 이동 |
