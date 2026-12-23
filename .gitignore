@@ -3,3 +3,6 @@ data/
 site/
 dist/
 node_modules/
+
+*.tmp
+.DS_Store

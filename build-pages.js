@@ -1,39 +1,74 @@
-// public/index.html + data/news.json -> site/  (GitHub Pages 배포용)
+// public/index.html + data/*.json -> site/  (GitHub Pages 정적 배포용)
 //
-// Pages는 일반 웹사이트라 아티팩트와 달리 제약이 없다.
-//   - 썸네일은 네이버 주소를 그대로 쓴다 (내장 불필요 → 페이지가 20KB로 가볍다)
-//   - 데이터는 같은 폴더의 news.json 을 화면이 주기적으로 다시 읽는다
-// 워크플로(.github/workflows/update.yml)가 collect.js -> 이 스크립트 순으로 돌린다.
+// Pages는 일반 웹사이트라 화면이 같은 폴더의 news.json · deals.json 을 주기적으로 다시 읽는다.
+// 워크플로(.github/workflows/update.yml)가 collect.js → collect-coupang.js → 이 스크립트 순으로 돌린다.
+// 데이터 파일이 없어도(예: 시크릿 없는 첫 빌드) 빈 구조로 빌드해서 배포가 깨지지 않게 한다.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const TPL = path.join(__dirname, 'public', 'index.html');
-const SRC = path.join(__dirname, 'data', 'news.json');
+const NEWS = path.join(__dirname, 'data', 'news.json');
+const DEALS = path.join(__dirname, 'data', 'deals.json');
 const SITE = path.join(__dirname, 'site');
 
-const d = JSON.parse(fs.readFileSync(SRC, 'utf8'));
+const DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
 
-// 화면이 쓰지 않는 필드를 덜어내 전송량을 줄인다 (oid/aid/rankScore/sections 등)
-const items = d.items.map(i => ({
-  url: i.url, title: i.title, press: i.press, section: i.section, time: i.time,
-  image: i.image, commentCount: i.commentCount, viewRank: i.viewRank,
-  hotScore: i.hotScore, deltaComment: i.deltaComment,
-  rankDelta: i.rankDelta, isNew: i.isNew, firstSeen: i.firstSeen,
-}));
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch { return null; }
+}
+
+const d = readJson(NEWS);
+const deals = readJson(DEALS);
+
+let newsPayload;
+if (d && Array.isArray(d.items)) {
+  // 화면이 쓰지 않는 필드를 덜어내 전송량을 줄인다 (oid/aid/rankScore/sections 등)
+  const items = d.items.map(i => ({
+    url: i.url, title: i.title, press: i.press, section: i.section, time: i.time,
+    image: i.image, commentCount: i.commentCount, viewRank: i.viewRank,
+    hotScore: i.hotScore, deltaComment: i.deltaComment,
+    rankDelta: i.rankDelta, isNew: i.isNew, firstSeen: i.firstSeen,
+  }));
+  newsPayload = { updatedAt: d.updatedAt, count: d.count, presses: d.presses || [], sections: d.sections || [], items };
+} else {
+  console.warn('  ! data/news.json 이 없습니다. 빈 뉴스 데이터로 빌드합니다 (collect.js 를 먼저 실행하세요).');
+  newsPayload = { updatedAt: null, count: 0, presses: [], sections: [], items: [] };
+}
+
+let dealsPayload;
+if (deals && Array.isArray(deals.items)) {
+  const items = deals.items.map(i => ({
+    productId: String(i.productId), name: i.name, price: i.price, image: i.image, url: i.url,
+    isRocket: !!i.isRocket, isFreeShipping: !!i.isFreeShipping, category: i.category || '',
+  }));
+  dealsPayload = {
+    updatedAt: deals.updatedAt || null,
+    count: items.length,
+    disclosure: DISCLOSURE,
+    items,
+  };
+} else {
+  console.log('  · data/deals.json 이 아직 없습니다 (시크릿 미등록 또는 첫 수집 전). 빈 핫딜 데이터로 빌드합니다.');
+  dealsPayload = { updatedAt: null, count: 0, disclosure: DISCLOSURE, items: [] };
+}
 
 fs.mkdirSync(SITE, { recursive: true });
 fs.copyFileSync(TPL, path.join(SITE, 'index.html'));
 
-// 링크 미리보기 카드 (node make-og.js 로 만들어 둔 것)
 const og = path.join(__dirname, 'public', 'og.png');
 if (fs.existsSync(og)) fs.copyFileSync(og, path.join(SITE, 'og.png'));
-else console.warn('  ! public/og.png 이 없습니다. 링크 미리보기 이미지가 빠집니다.');
-fs.writeFileSync(path.join(SITE, 'news.json'),
-  JSON.stringify({ updatedAt: d.updatedAt, count: d.count, presses: d.presses, items }));
-fs.writeFileSync(path.join(SITE, '.nojekyll'), ''); // Jekyll 처리 건너뛰기
+if (fs.existsSync(path.join(__dirname, 'public', 'og.svg'))) {
+  fs.copyFileSync(path.join(__dirname, 'public', 'og.svg'), path.join(SITE, 'og.svg'));
+}
+
+fs.writeFileSync(path.join(SITE, 'news.json'), JSON.stringify(newsPayload));
+fs.writeFileSync(path.join(SITE, 'deals.json'), JSON.stringify(dealsPayload));
+fs.writeFileSync(path.join(SITE, '.nojekyll'), '');
 
 const kb = (n) => (fs.statSync(path.join(SITE, n)).size / 1024).toFixed(0) + 'KB';
 console.log('생성: ' + SITE);
-console.log('  index.html ' + kb('index.html') + ' · news.json ' + kb('news.json')
-  + ' · 기사 ' + items.length + '건 · 수집 ' + d.updatedAt);
+console.log('  index.html ' + kb('index.html') + ' · news.json ' + kb('news.json') + ' (' + newsPayload.items.length + '건)'
+  + ' · deals.json ' + kb('deals.json') + ' (' + dealsPayload.items.length + '건)'
+  + (newsPayload.updatedAt ? ' · 수집 ' + newsPayload.updatedAt : ''));
