@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const marketCore = require('./market-core');
 
 const TPL = path.join(__dirname, 'public', 'index.html');
 const NEWS = path.join(__dirname, 'data', 'news.json');
@@ -54,6 +55,20 @@ if (deals && Array.isArray(deals.items)) {
   dealsPayload = { updatedAt: null, count: 0, disclosure: DISCLOSURE, items: [] };
 }
 
+// 💸 돈·시장 속보: news.json 에서 주식·원자재·코인·환율·금리 이슈를 골라 비슷한 사건을 묶는다.
+// market-core.js 는 순수 JS(AI 토큰 0 · 외부 요청 0)라 워크플로 변경 없이 이 빌드 단계에서 매번 다시 만든다.
+// 실패해도 뉴스·핫딜 빌드와 배포는 그대로 진행한다.
+let marketPayload;
+try {
+  marketPayload = marketCore.buildMarketData(d && Array.isArray(d.items) ? d : { updatedAt: null, items: [] });
+} catch (e) {
+  console.warn('  ! 시장 속보 생성 실패 — 빈 데이터로 빌드합니다: ' + e.message);
+  marketPayload = {
+    updatedAt: (d && d.updatedAt) || null, totalNews: 0, marketItemCount: 0, issueCount: 0,
+    categories: marketCore.CATEGORIES.slice(), counts: {}, scenarioLabUrl: marketCore.SCENARIO_LAB_URL, issues: [],
+  };
+}
+
 fs.mkdirSync(SITE, { recursive: true });
 fs.copyFileSync(TPL, path.join(SITE, 'index.html'));
 
@@ -65,10 +80,12 @@ if (fs.existsSync(path.join(__dirname, 'public', 'og.svg'))) {
 
 fs.writeFileSync(path.join(SITE, 'news.json'), JSON.stringify(newsPayload));
 fs.writeFileSync(path.join(SITE, 'deals.json'), JSON.stringify(dealsPayload));
+fs.writeFileSync(path.join(SITE, 'market.json'), JSON.stringify(marketPayload));
 fs.writeFileSync(path.join(SITE, '.nojekyll'), '');
 
 const kb = (n) => (fs.statSync(path.join(SITE, n)).size / 1024).toFixed(0) + 'KB';
 console.log('생성: ' + SITE);
 console.log('  index.html ' + kb('index.html') + ' · news.json ' + kb('news.json') + ' (' + newsPayload.items.length + '건)'
   + ' · deals.json ' + kb('deals.json') + ' (' + dealsPayload.items.length + '건)'
+  + ' · market.json ' + kb('market.json') + ' (' + marketPayload.issueCount + '이슈 / 기사 ' + marketPayload.marketItemCount + '건)'
   + (newsPayload.updatedAt ? ' · 수집 ' + newsPayload.updatedAt : ''));

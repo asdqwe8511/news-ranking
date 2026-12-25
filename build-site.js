@@ -10,6 +10,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const marketCore = require('./market-core');
 
 const TPL = path.join(__dirname, 'public', 'index.html');
 const SRC = path.join(__dirname, 'data', 'news.json');
@@ -64,6 +65,8 @@ async function main() {
   }));
   const payload = JSON.stringify({ updatedAt: d.updatedAt, count: d.count, presses: d.presses, items })
     .replace(/<\//g, '<\\/'); // </script> 조기 종료 방지
+  // 💸 돈·시장 속보도 같은 스냅샷에 굽어 단독 파일에서 동작하게 한다
+  const marketPayload = JSON.stringify(marketCore.buildMarketData(d)).replace(/<\//g, '<\\/');
 
   // 아티팩트가 doctype/head/body를 직접 감싸므로 제거한다
   html = html
@@ -78,7 +81,7 @@ async function main() {
     console.error('템플릿에서 DATA 선언을 찾지 못했습니다. public/index.html 이 바뀌었는지 확인하세요.');
     process.exit(1);
   }
-  html = html.replace(mark, 'window.SNAPSHOT = ' + payload + ';\n' + mark);
+  html = html.replace(mark, 'window.SNAPSHOT = ' + payload + ';\nwindow.MARKET_SNAPSHOT = ' + marketPayload + ';\n' + mark);
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, html);

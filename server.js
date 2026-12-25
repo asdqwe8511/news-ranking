@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { main: collect } = require('./collect');
 const { main: collectDeals } = require('./collect-coupang');
+const marketCore = require('./market-core');
 
 // 5190은 이 PC의 다른 프로그램이 이미 쓰고 있어 5195를 쓴다 (2026-08-27 확인)
 const PORT = Number(process.env.PORT) || 5195;
@@ -75,6 +76,19 @@ const server = http.createServer(async (req, res) => {
       if (err) return sendJson(res, 503, { error: '아직 핫딜 데이터가 없습니다', collecting });
       res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
       res.end(buf);
+    });
+    return;
+  }
+
+  // 💸 돈·시장 속보: data/news.json 에서 매번 계산한다 (추가 파일·추가 수집 없음)
+  if (p === '/api/market') {
+    fs.readFile(DATA, (err, buf) => {
+      if (err) return sendJson(res, 503, { error: '아직 수집 전입니다', collecting });
+      try {
+        sendJson(res, 200, marketCore.buildMarketData(JSON.parse(buf.toString('utf8'))));
+      } catch (e) {
+        sendJson(res, 500, { error: '시장 속보 생성 실패', issues: [] });
+      }
     });
     return;
   }
