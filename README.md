@@ -1,8 +1,10 @@
-# 실시간 뉴스 랭킹 · 핫딜 랭킹
+# 실시간 뉴스 랭킹 · 핫딜 랭킹 · 돈·시장 속보
 
-한국 뉴스를 실시간 인기순으로 보는 사이트에 **쿠팡 골드박스 핫딜** 탭을 더한 통합 사이트.
+한국 뉴스를 실시간 인기순으로 보는 사이트에 **쿠팡 골드박스 핫딜** 탭과 **💸 돈·시장 속보** 탭을 더한 통합 사이트.
 네이버 뉴스의 공개 랭킹과 실제 댓글 수를 모아 통합 순위를 만들고, 쿠팡 파트너스 공식 API(골드박스)의
-특가를 카드로 보여준다. 외부 패키지 없이 Node.js 내장 모듈만 쓴다.
+특가를 카드로 보여준다. 돈·시장 속보는 같은 뉴스 수집 결과에서 주식·원자재·코인·환율·금리 이슈를 골라
+비슷한 사건끼리 묶고, 무료 차트 사이트 시나리오랩으로 바로 넘어가는 버튼을 붙인다.
+외부 패키지 없이 Node.js 내장 모듈만 쓴다.
 
 ## 화면 구성
 
@@ -10,9 +12,10 @@
 |----|------|
 | 🔥 핫딜 랭킹 (기본) | 쿠팡 골드박스 상품 카드 · 추천순/낮은 가격순/높은 가격순 · 상품 검색 · 로켓배송만 |
 | 📰 뉴스 랭킹 | 실시간 인기 / 조회 랭킹순 / 댓글 많은순 / 급상승 / 최신 + 분야·언론사·제목 검색 |
+| 💸 돈·시장 속보 | 주식·원자재·코인·환율·금리 이슈 · 분야 칩(전체/주식/원자재/코인/환율·금리) · 🔥 급상승순/🕒 최신순 · 카드마다 `🔥 N곳 보도` 배지와 `시나리오랩에서 차트 보기 →` |
 | ★ 찜 | ☆ 로 찜한 핫딜·뉴스를 브라우저(localStorage)에 모아 보기 |
 
-- 진입 딥링크: 해시가 없는 기본 주소는 핫딜 랭킹, `#hotdeal` 도 핫딜, 뉴스는 `…/news-ranking/#news`, 찜은 `…/news-ranking/#fav`.
+- 진입 딥링크: 해시가 없는 기본 주소는 핫딜 랭킹, `#hotdeal` 도 핫딜, 뉴스는 `…/news-ranking/#news`, 시장 속보는 `…/news-ranking/#market`, 찜은 `…/news-ranking/#fav`.
 - 핫딜 카드의 **3번째 상품 아래**에 쿠팡 **다이나믹배너**(쿠팡 파트너스 `trackingCode: AF2918695`, `template: carousel`)가 전체 폭으로 들어간다.
   PC는 `1040×84`(id 1031751), 모바일(600px 이하)은 `680×140`(id 1031752)을 컨테이너 폭에 맞춰 비율 유지하며 축소한다.
   배너 컨테이너는 한 번만 만들어 재렌더(정렬·필터·검색·탭 전환)에도 그대로 유지되며, `g.js` 는 한 번만 로드한다.
@@ -20,6 +23,20 @@
   핫딜 링크는 `http(s)` + 쿠팡 도메인만 통과하며 `rel="noopener noreferrer sponsored"` 를 쓴다.
 - 아래 고지 문구는 핫딜 섹션(카드가 0개일 때도)과 페이지 하단에 항상 표시된다.
   > 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
+
+## 💸 돈·시장 속보 탭 (2026-12-25)
+
+- **AI 토큰 0개 · 추가 수집 0회**: 워크플로가 이미 모은 `data/news.json`(네이버 뉴스)을 그대로 쓴다.
+  `build-pages.js` 가 빌드 단계에서 `market-core.js` 로 분류·군집화해 `site/market.json` 을 만든다. 워크플로 파일은 바꾸지 않았다.
+- **분류 (`market-core.js` `classify`)**: 제목 키워드 점수로 `주식` · `원자재` · `코인` · `환율·금리` 중 하나로 나눈다. 2점 미만·시장과 무관한 기사는 뺀다.
+  회사명(삼성전자 등)은 주가 흐름 표현(반토막·목표가·시총…)이 함께 있을 때만 주식으로 본다.
+- **군집화 (`buildMarketData`)**: 제목의 글자 2-gram·단어를 IDF 가중으로 비교해 유사도 0.25 이상인 기사를 단일 연결로 묶는다
+  (`산타랠리`↔`산타 랠리`, `삼전`→`삼성전자`, `美 증시`→`뉴욕증시` 같은 표기 차이는 정규화).
+- **급상승 점수 (`heatScore`)**: `10 × 언론사 수 + 최신 가중(18시간 동안 0~12점) + 반응 가중(log10(댓글+1)×5, 최대 15점)`.
+  같은 언론사가 같은 제목을 여러 번 보내도 1곳으로 센다. `🔥 N곳 보도` = 서로 다른 언론사 수.
+- 카드의 차트 버튼은 `https://scenario-lab.pages.dev/` 로 새 창 이동한다(`rel="noopener noreferrer"`).
+- 데이터 출처: `/api/market`(로컬 서버, `data/news.json` 에서 그때그때 계산) → `market.json`(Pages) → `window.MARKET_SNAPSHOT`(아티팩트).
+  실패해도 빈 구조로 두고 다른 탭은 그대로 동작한다.
 
 ## 어디서 볼 수 있나
 
@@ -30,7 +47,7 @@
 | 같은 Wi-Fi의 휴대폰·다른 PC | `http://<이 PC의 LAN IP>:5195` | 위와 동일 |
 
 화면 파일(`public/index.html`)은 **하나**이고, 데이터 출처를 스스로 찾는다.
-`/api/news`·`/api/deals`(로컬 서버) → `news.json`·`deals.json`(정적 호스팅) → `window.SNAPSHOT`(내장) 순으로
+`/api/news`·`/api/deals`·`/api/market`(로컬 서버) → `news.json`·`deals.json`·`market.json`(정적 호스팅) → `window.SNAPSHOT`·`window.MARKET_SNAPSHOT`(내장) 순으로
 시도하고 모드에 맞춰 배지와 새로고침 버튼 표시를 바꾼다.
 
 ## 로컬 실행
@@ -42,7 +59,7 @@ node server.js
 - 포트 변경: `set PORT=5300 && node server.js`
 - 수집 주기(분): `set INTERVAL_MIN=5 && node server.js`
 - 수집만 1회: `node collect.js` · `node collect-coupang.js`
-- 테스트: `node --test test/` (핫딜 수집기 오프라인 단위 테스트 15개)
+- 테스트: `node --test test/` (오프라인 단위 테스트 36개 — 핫딜 15 · 배너 4 · 돈·시장 속보 17)
 
 휴대폰에서 붙으려면 방화벽에서 포트를 한 번 열어야 한다 (관리자 PowerShell):
 
@@ -56,10 +73,12 @@ New-NetFirewallRule -DisplayName "뉴스실시간 5195" -Direction Inbound -Prot
 |------|------|
 | `collect.js` | 네이버 수집 → `data/news.json` |
 | `collect-coupang.js` | 쿠팡 파트너스 골드박스 API(HMAC-SHA256 서명) → `data/deals.json` (3시간 캐시) |
+| `market-core.js` | 💸 돈·시장 속보: 뉴스 제목 분류(주식/원자재/코인/환율·금리) · 유사 이슈 군집화 · 급상승 점수 (순수 JS, AI 토큰 0) |
 | `test/coupang.test.js` | HMAC 서명 · 캐싱 · 403 시 캐시 유지 검증 (`node --test test/`) |
-| `server.js` | 로컬 서버 + 주기 수집 + JSON API (`/api/news`, `/api/deals`, `/api/status`, `/api/refresh`) |
-| `public/index.html` | 화면 (세 환경 공용, 뉴스/핫딜/찜 탭) |
-| `build-pages.js` | → `site/` (GitHub Pages 배포용: index.html + news.json + deals.json + og.png) |
+| `test/market.test.js` | 시장 분류 · 군집화 · 급상승 점수 · `#market` 화면·배선 검증 |
+| `server.js` | 로컬 서버 + 주기 수집 + JSON API (`/api/news`, `/api/deals`, `/api/market`, `/api/status`, `/api/refresh`) |
+| `public/index.html` | 화면 (세 환경 공용, 핫딜/뉴스/돈·시장 속보/찜 탭) |
+| `build-pages.js` | → `site/` (GitHub Pages 배포용: index.html + news.json + deals.json + market.json + og.png) |
 | `build-site.js` | → `dist/news-ranking.html` (썸네일까지 내장한 단독 파일) |
 | `.github/workflows/update.yml` | 예약 수집(뉴스 → 핫딜 → 빌드) 후 Pages 배포. 워크플로는 이 파일 하나뿐 |
 

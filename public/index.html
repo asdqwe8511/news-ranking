@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>뉴스 랭킹 · 핫딜 랭킹</title>
-<meta name="description" content="지금 뜨는 쿠팡 골드박스 핫딜과 실시간 뉴스 랭킹을 한 화면에서. 네이버 조회 랭킹과 실제 댓글 수로 집계합니다.">
+<title>뉴스 랭킹 · 핫딜 랭킹 · 돈·시장 속보</title>
+<meta name="description" content="지금 뜨는 쿠팡 골드박스 핫딜과 실시간 뉴스 랭킹, 주식·원자재·코인·환율·금리 급상승 이슈를 한 화면에서.">
 
 <!-- 링크 공유 시 뜨는 미리보기 카드.
      og:image 는 반드시 절대 주소여야 한다. 카드 이미지는 node make-og.js 로 만든다. -->
@@ -184,6 +184,59 @@
     .deal-wow{padding:7px 8px}
     .deal-wow b{font-size:13px}
   }
+
+  /* ── 💸 돈·시장 속보 탭 (#market) ─────────────────────────────── */
+  /* 4개 탭이 모바일 390px에서도 넘치지 않게 폭을 균등 분배하고, 긴 이름만 줄바꿈을 허용한다 */
+  @media (max-width:600px){
+    .viewtabs{gap:4px}
+    .vtab{font-size:12.5px;padding:7px 2px;white-space:normal;line-height:1.2}
+  }
+  .vtab .nw{white-space:nowrap}
+  .mkt-topbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .mkt-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .mkt-chip{border:1px solid var(--line);background:var(--card);color:var(--dim);font-size:13.5px;font-weight:800;
+            padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;line-height:1.25}
+  .mkt-chip .n{display:inline-block;margin-left:3px;font-size:11.5px;font-weight:800;opacity:.75}
+  .mkt-chip.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
+  .mkt-chip.on .n{opacity:.9}
+  .mkt-sort{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+  .mkt-sort .tab{border:1px solid var(--line);background:var(--card);padding:5px 11px;font-size:13px}
+  .mkt-sort .tab.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
+  .mkt-free{margin:8px 0 0;font-size:11.5px;color:var(--dim);line-height:1.45}
+  .mkt-head{display:flex;align-items:baseline;gap:8px;margin:14px 2px 0;flex-wrap:wrap}
+  .mkt-head h2{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.3px}
+  .mkt-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .mkt-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+            display:flex;flex-direction:column;gap:8px;min-width:0}
+  .mkt-card:hover{border-color:var(--accent)}
+  .mkt-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+  .mkt-cat{border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:800}
+  .mkt-cat.c-stock{background:#fee2e2;color:#b91c1c}
+  .mkt-cat.c-raw{background:#fef3c7;color:#92400e}
+  .mkt-cat.c-coin{background:#ede9fe;color:#5b21b6}
+  .mkt-cat.c-fx{background:#dbeafe;color:#1d4ed8}
+  @media (prefers-color-scheme:dark){
+    .mkt-cat.c-stock{background:#4c1d24;color:#fca5a5}
+    .mkt-cat.c-raw{background:#4a3510;color:#fcd34d}
+    .mkt-cat.c-coin{background:#33215c;color:#c4b5fd}
+    .mkt-cat.c-fx{background:#1e3a5f;color:#93c5fd}
+  }
+  .mkt-hot{color:var(--accent);font-weight:800}
+  .mkt-hot.one{color:var(--dim);font-weight:700}
+  .mkt-time{margin-left:auto;white-space:nowrap}
+  .mkt-title{font-size:16px;font-weight:700;letter-spacing:-.3px;line-height:1.4;color:var(--tx);display:block;
+             overflow-wrap:anywhere}
+  .mkt-title:hover{color:var(--accent)}
+  .mkt-sub{font-size:12px;color:var(--dim);line-height:1.5;overflow-wrap:anywhere}
+  .mkt-cta{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);
+           background:var(--chip);color:var(--tx);border-radius:8px;padding:6px 11px;font-size:13px;font-weight:800}
+  .mkt-cta:hover{border-color:var(--accent);color:var(--accent)}
+  @media (max-width:600px){
+    .mkt-card{padding:11px 12px}
+    .mkt-title{font-size:15px}
+    .mkt-chips{gap:4px}
+    .mkt-chip{font-size:12.5px;padding:5px 7px}
+  }
 </style>
 </head>
 <body>
@@ -201,6 +254,7 @@
     <nav class="viewtabs" id="viewTabs" aria-label="화면 전환">
       <button class="vtab on" data-view="deals">🔥 핫딜 랭킹</button>
       <button class="vtab" data-view="news">📰 뉴스 랭킹</button>
+      <button class="vtab" data-view="market">💸 돈·시장 <span class="nw">속보</span></button>
       <button class="vtab" data-view="fav">★ 찜 <span class="cnt" id="favCount">0</span></button>
     </nav>
 
@@ -236,6 +290,25 @@
 <main>
   <div id="viewNews" hidden><div id="list" class="empty">불러오는 중…</div></div>
   <div id="viewDeals"><div id="dealContent"></div></div>
+  <!-- 💸 돈·시장 속보: news.json 에서 뽑아 묶은 market.json 만 그린다 (기존 핫딜·뉴스와 격리) -->
+  <div id="viewMarket" hidden>
+    <div class="mkt-topbar">
+      <div class="mkt-chips" id="marketChips" role="tablist" aria-label="시장 분야 필터">
+        <button class="mkt-chip on" data-cat="">전체 <span class="n" data-cnt="전체">–</span></button>
+        <button class="mkt-chip" data-cat="주식">주식 <span class="n" data-cnt="주식">–</span></button>
+        <button class="mkt-chip" data-cat="원자재">원자재 <span class="n" data-cnt="원자재">–</span></button>
+        <button class="mkt-chip" data-cat="코인">코인 <span class="n" data-cnt="코인">–</span></button>
+        <button class="mkt-chip" data-cat="환율·금리">환율·금리 <span class="n" data-cnt="환율·금리">–</span></button>
+      </div>
+      <div class="mkt-sort" id="marketSort" aria-label="시장 이슈 정렬">
+        <button class="tab on" data-msort="hot">🔥 급상승순</button>
+        <button class="tab" data-msort="new">🕒 최신순</button>
+      </div>
+      <p class="mkt-free">AI 토큰 0원 · RSS 자동 수집 (추후 1~5분 초고속 알림·관심 종목 푸시 확장 예정)</p>
+    </div>
+    <div class="mkt-head"><h2>💸 돈·시장 속보</h2><span class="secmeta" id="marketMeta"></span></div>
+    <div id="marketList" class="mkt-list"></div>
+  </div>
   <div id="viewFav" hidden><div id="favContent"></div></div>
 </main>
 
@@ -247,13 +320,20 @@
     <br>언론사가 개별 기사의 <b>절대 조회수를 공개하지 않으므로</b>, 여기 표시되는 순위는
     공개된 조회수 랭킹과 실측 댓글 수를 결합한 <b>인기 추정치</b>입니다. 조회수 원본 수치가 아닙니다.
   </p>
+  <p>
+    💸 <b>돈·시장 속보</b> 탭은 위 수집 기사 중 <b>주식·원자재·코인·환율·금리</b> 관련 제목만 골라
+    비슷한 사건끼리 묶은 것입니다. <b>🔥 N곳 보도</b>는 서로 다른 언론사가 같은 사건을 동시에 다룬 곳의 수이며,
+    많을수록·최신일수록 급상승 순위가 높습니다. 차트 버튼은 무료 차트 분석 사이트 <b>시나리오랩</b>으로 이동합니다.
+  </p>
 </div>
 
 <script>
 let DATA = null, sort = 'hot';
 let DEALS = null;
-let VIEW = 'deals';   // deals(기본) | news | fav
+let VIEW = 'deals';   // deals(기본) | news | market | fav
 let dealSort = 'rank';
+let MARKET = null, marketCat = '', marketSort = 'hot';
+let MARKET_MODE = null;
 const FAV_KEY = 'hotdeal_trend_favs_v1';
 const DEFAULT_DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
 const $ = (s) => document.querySelector(s);
@@ -404,6 +484,8 @@ async function load(){
 
   // 핫딜은 별도 출처. 실패해도 빈 구조로 두고 뉴스는 계속 그린다.
   DEALS = (await fetchDeals()) || { updatedAt: null, count: 0, disclosure: DEFAULT_DISCLOSURE, items: [] };
+  // 💸 돈·시장 속보도 별도 출처(market.json). 실패해도 빈 구조로 두고 나머지는 그대로 동작한다.
+  MARKET = (await fetchMarket()) || { updatedAt: null, marketItemCount: 0, issueCount: 0, counts: {}, issues: [] };
 
   const verb = MODE === 'server' ? ' 갱신' : ' 수집';
   const dCount = DEALS.items ? DEALS.items.length : 0;
@@ -413,6 +495,7 @@ async function load(){
 
   render();
   if (VIEW === 'deals') renderDeals();
+  if (VIEW === 'market') renderMarket();
   if (VIEW === 'fav') renderFavs();
 }
 
@@ -788,6 +871,106 @@ function favsView(){
   return wrap;
 }
 
+/* ═════════════════ 💸 돈·시장 속보 ═════════════════
+   소스: /api/market(로컬 서버) → market.json(정적 호스팅) → window.MARKET_SNAPSHOT(아티팩트).
+   분류·군집화·급상승 점수는 build-pages.js 가 market-core.js 로 미리 계산해 둔다 (AI 토큰 0 · 브라우저 연산 0).
+   여기서는 받은 이슈 카드를 그리고, 분야 칩과 정렬만 바꾼다. */
+const SCENARIO_LAB_URL = 'https://scenario-lab.pages.dev/';
+const MARKET_CAT_CLASS = { '주식': 'c-stock', '원자재': 'c-raw', '코인': 'c-coin', '환율·금리': 'c-fx' };
+const MARKET_SOURCES = [['server', '/api/market'], ['pages', 'market.json']];
+
+async function fetchMarket(){
+  if (window.MARKET_SNAPSHOT && MARKET_MODE === 'snapshot') return window.MARKET_SNAPSHOT;
+  let tries;
+  if (MARKET_MODE && MARKET_MODE !== 'snapshot') tries = MARKET_SOURCES.filter(s => s[0] === MARKET_MODE);
+  else if (MODE === 'server') tries = MARKET_SOURCES.filter(s => s[0] === 'server');
+  else if (MODE === 'pages') tries = MARKET_SOURCES.filter(s => s[0] === 'pages');
+  else if (MODE === 'snapshot') tries = [];
+  else tries = MARKET_SOURCES;
+  for (const [mode, url] of tries){
+    try{
+      const r = await fetch(url, {cache:'no-store'});
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (!j || !Array.isArray(j.issues)) continue;
+      MARKET_MODE = mode;
+      return j;
+    }catch(e){ /* 다음 출처로 */ }
+  }
+  if (window.MARKET_SNAPSHOT && Array.isArray(window.MARKET_SNAPSHOT.issues)){ MARKET_MODE = 'snapshot'; return window.MARKET_SNAPSHOT; }
+  return null;
+}
+
+function marketCard(it){
+  const cat = String(it.category || '');
+  const url = onlyHttp(it.url);
+  const presses = Array.isArray(it.presses) ? it.presses.filter(Boolean) : [];
+  const pressCount = Number(it.pressCount) || presses.length || 1;
+  const pressLine = presses.length
+    ? presses.slice(0, 3).join(' · ') + (presses.length > 3 ? ' 외 ' + (presses.length - 3) + '곳' : '')
+    : String(it.press || '');
+  const subBits = [];
+  if (pressLine) subBits.push(pressLine);
+  if (Number(it.comments) > 0) subBits.push('댓글 ' + fmt(Number(it.comments) || 0));
+  if (Number(it.articleCount) > pressCount) subBits.push('관련 보도 ' + Number(it.articleCount) + '건');
+
+  const title = url
+    ? el('a', { class: 'mkt-title', href: url, target: '_blank', rel: 'noopener noreferrer' }, String(it.title || ''))
+    : el('div', { class: 'mkt-title' }, String(it.title || ''));
+
+  return el('article', { class: 'mkt-card', 'data-cat': cat },
+    el('div', { class: 'mkt-meta' },
+      el('span', { class: 'mkt-cat ' + (MARKET_CAT_CLASS[cat] || '') }, cat),
+      el('span', { class: 'mkt-hot' + (pressCount >= 2 ? '' : ' one') }, '🔥 ' + pressCount + '곳 보도'),
+      el('span', { class: 'mkt-time' }, agoLong(it.latestAt))
+    ),
+    title,
+    subBits.length ? el('div', { class: 'mkt-sub' }, subBits.join(' · ')) : null,
+    el('a', { class: 'mkt-cta', href: SCENARIO_LAB_URL, target: '_blank', rel: 'noopener noreferrer' }, '시나리오랩에서 차트 보기 →')
+  );
+}
+
+function marketIssuesSorted(){
+  const a = (MARKET && Array.isArray(MARKET.issues) ? MARKET.issues : [])
+    .filter(i => !marketCat || i.category === marketCat)
+    .slice();
+  const at = (x) => Date.parse(x.latestAt) || 0;
+  if (marketSort === 'new') a.sort((x, y) => (at(y) - at(x)) || ((Number(y.heatScore) || 0) - (Number(x.heatScore) || 0)));
+  else a.sort((x, y) => ((Number(y.heatScore) || 0) - (Number(x.heatScore) || 0)) || (at(y) - at(x)));
+  return a;
+}
+
+function updateMarketCounts(){
+  const counts = (MARKET && MARKET.counts) || {};
+  document.querySelectorAll('#marketChips [data-cnt]').forEach(n => {
+    const v = counts[n.dataset.cnt];
+    n.textContent = (v == null || !Number.isFinite(Number(v))) ? '0' : String(Number(v));
+  });
+}
+
+function renderMarket(){
+  const list = $('#marketList');
+  if (!list) return;
+  clearEl(list);
+  if (!MARKET){
+    list.appendChild(el('div', { class: 'empty' }, '불러오는 중…'));
+    return;
+  }
+  updateMarketCounts();
+  const items = marketIssuesSorted();
+  const total = (MARKET.issues || []).length;
+  $('#marketMeta').textContent = '급상승 이슈 ' + items.length + '건'
+    + (total !== items.length ? ' / 전체 ' + total + '건' : '')
+    + ' · 기사 ' + (Number(MARKET.marketItemCount) || 0) + '건'
+    + (MARKET.updatedAt ? ' · ' + agoLong(MARKET.updatedAt) + ' 수집' : '');
+  if (!items.length){
+    list.appendChild(el('div', { class: 'empty' },
+      total ? '조건에 맞는 시장 이슈가 없습니다.' : '시장 속보 데이터를 준비 중입니다.'));
+    return;
+  }
+  for (const it of items.slice(0, 150)) list.appendChild(marketCard(it));
+}
+
 /* ═════════════════ 뷰 전환 & 렌더 ═════════════════ */
 function renderDeals(){
   const box = $('#dealContent');
@@ -805,30 +988,33 @@ function renderFavs(){
   box.appendChild(favsView());
 }
 /* 해시 → 뷰. 해시가 없는 기본 주소(https://asdqwe8511.github.io/news-ranking/)는 핫딜 랭킹.
-   #hotdeal 도 핫딜(기존 홍보 링크 그대로), #news 는 뉴스 랭킹, #fav 는 찜. */
+   #hotdeal 도 핫딜(기존 홍보 링크 그대로), #news 는 뉴스 랭킹, #market 은 돈·시장 속보, #fav 는 찜. */
 function viewFromHash(h){
   if (h === '#news') return 'news';
+  if (h === '#market') return 'market';
   if (h === '#fav') return 'fav';
   return 'deals';
 }
 function renderView(){
   if (VIEW === 'news') render();
   else if (VIEW === 'deals') renderDeals();
+  else if (VIEW === 'market') renderMarket();
   else if (VIEW === 'fav') renderFavs();
 }
 function setView(v){
-  if (v !== 'news' && v !== 'deals' && v !== 'fav') v = 'deals';
+  if (v !== 'news' && v !== 'deals' && v !== 'market' && v !== 'fav') v = 'deals';
   VIEW = v;
   document.querySelectorAll('#viewTabs .vtab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
   $('#newsControls').hidden = v !== 'news';
   $('#viewNews').hidden = v !== 'news';
   $('#dealFilters').hidden = v !== 'deals';
   $('#viewDeals').hidden = v !== 'deals';
+  $('#viewMarket').hidden = v !== 'market';
   $('#viewFav').hidden = v !== 'fav';
   renderView();
   // 해시만 갱신한다 (뒤로가기 기록을 늘리지 않는다).
-  // 홍보 링크: …/news-ranking/#hotdeal · 뉴스: #news · 찜: #fav (해시 없는 기본 주소도 핫딜)
-  const h = v === 'deals' ? '#hotdeal' : v === 'fav' ? '#fav' : '#news';
+  // 홍보 링크: …/news-ranking/#hotdeal · 뉴스: #news · 시장: #market · 찜: #fav (해시 없는 기본 주소도 핫딜)
+  const h = v === 'deals' ? '#hotdeal' : v === 'fav' ? '#fav' : v === 'market' ? '#market' : '#news';
   try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {}
 }
 
@@ -852,6 +1038,19 @@ $('#fQuery').addEventListener('input', render);
 $('#dSort').addEventListener('change', e => { dealSort = e.target.value; renderDeals(); });
 $('#dQuery').addEventListener('input', renderDeals);
 $('#dRocket').addEventListener('change', renderDeals);
+
+$('#marketChips').addEventListener('click', e => {
+  const b = e.target.closest('.mkt-chip'); if (!b) return;
+  document.querySelectorAll('#marketChips .mkt-chip').forEach(c => c.classList.toggle('on', c === b));
+  marketCat = b.dataset.cat || '';
+  renderMarket();
+});
+$('#marketSort').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('#marketSort .tab').forEach(t => t.classList.toggle('on', t === b));
+  marketSort = b.dataset.msort === 'new' ? 'new' : 'hot';
+  renderMarket();
+});
 
 $('#btnRefresh').addEventListener('click', async () => {
   const b = $('#btnRefresh'); b.disabled = true; b.textContent = '수집 중…';
