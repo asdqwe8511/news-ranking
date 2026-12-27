@@ -38,6 +38,19 @@
 - 데이터 출처: `/api/market`(로컬 서버, `data/news.json` 에서 그때그때 계산) → `market.json`(Pages) → `window.MARKET_SNAPSHOT`(아티팩트).
   실패해도 빈 구조로 두고 다른 탭은 그대로 동작한다.
 
+## 📈 오늘의 이슈 종목 피드 (`issues.json`, 2026-12-27)
+
+- 시나리오랩(`https://scenario-lab.pages.dev/`)에 내장되는 **이슈 종목 분석 패널**이 읽는 공개 읽기 전용 JSON이다.
+  주소: `https://asdqwe8511.github.io/news-ranking/issues.json` (GitHub Pages · `access-control-allow-origin: *`).
+- 원본은 **`public/issues.json`** 하나다. `build-pages.js` 가 빌드 때 `site/issues.json` 으로 그대로 복사한다.
+  `news.json`·`deals.json`·`market.json` 과 완전히 독립 파일이고, **`.github/workflows/update.yml` 은 바꾸지 않았다**.
+  (`issues.json` 이 없거나 깨져도 경고만 남기고 나머지 빌드·배포는 그대로 진행한다.)
+- 내용: 최근 5일간 실제로 검증해 작성한 이슈 종목(종목명·티커·현재가·핵심 이슈·지지/저항/손절·진입/목표·RSI·패턴·리스크 메모)과
+  `투자 권유 아님 · 참고용` 고지. 모든 수치는 공개 보도와 시나리오랩 차트 지표(약 20분 지연) 기준이며 추정치를 지어내지 않는다.
+  항목마다 `instrument`(시장 탭·검색어·결과코드)를 두어 패널의 `차트 보기` 클릭이 시나리오랩 차트 전환으로 이어진다.
+- 갱신 방법: `public/issues.json` 의 `items` 맨 앞에 새 종목을 추가하고 `updatedAt` 을 바꿔 main 에 커밋 → 워크플로가 자동 재배포(10분 이내).
+  `node --test test/` 의 `test/issues.test.js` 가 스키마·필수 값을 검사한다(전체 40개).
+
 ## 어디서 볼 수 있나
 
 | 환경 | 주소 | 데이터 |
@@ -78,7 +91,8 @@ New-NetFirewallRule -DisplayName "뉴스실시간 5195" -Direction Inbound -Prot
 | `test/market.test.js` | 시장 분류 · 군집화 · 급상승 점수 · `#market` 화면·배선 검증 |
 | `server.js` | 로컬 서버 + 주기 수집 + JSON API (`/api/news`, `/api/deals`, `/api/market`, `/api/status`, `/api/refresh`) |
 | `public/index.html` | 화면 (세 환경 공용, 핫딜/뉴스/돈·시장 속보/찜 탭) |
-| `build-pages.js` | → `site/` (GitHub Pages 배포용: index.html + news.json + deals.json + market.json + og.png) |
+| `build-pages.js` | → `site/` (GitHub Pages 배포용: index.html + news.json + deals.json + market.json + issues.json + og.png) |
+| `public/issues.json` | 📈 오늘의 이슈 종목 공개 피드 원본(시나리오랩 내장 패널이 읽음) |
 | `build-site.js` | → `dist/news-ranking.html` (썸네일까지 내장한 단독 파일) |
 | `.github/workflows/update.yml` | 예약 수집(뉴스 → 핫딜 → 빌드) 후 Pages 배포. 워크플로는 이 파일 하나뿐 |
 
