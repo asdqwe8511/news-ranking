@@ -82,6 +82,13 @@ node server.js
   모바일 390px: `.viewtabs` 4개가 2줄로 감기고(`.vtab white-space:normal`, 라벨 `속보` 는 `.nw` nowrap), 칩 5개가 한 줄에 들어간다.
 - **테스트**: `test/market.test.js` 17개(분류 함정·유사도·점수·군집화·마크업·배선). 전체 `node --test test/` = 36개.
 
+## 📈 오늘의 이슈 종목 피드 (`public/issues.json`, 2026-12-27) — 지켜야 할 것
+- 시나리오랩 내장 이슈 패널이 읽는 공개 피드: `https://asdqwe8511.github.io/news-ranking/issues.json` (ACAO `*`).
+  원본은 `public/issues.json` 하나이고, `build-pages.js` 가 `site/issues.json` 으로 그대로 복사한다.
+  **`update.yml`·`news.json`·`deals.json`·`market.json` 은 그대로** — 독립 파일이라 없거나 깨져도 경고만 남기고 빌드가 계속된다.
+- 항목마다 `투자 권유 아님` 고지(`disclaimer`)와 `instrument`(탭·검색어·결과코드·verify)가 있어야 차트 전환이 된다.
+  수치는 공개 보도·시나리오랩 차트(약 20분 지연)에서 확인한 값만 쓴다. `test/issues.test.js` 4개가 스키마를 검사(전체 40개).
+
 ## 링크 미리보기 이미지 (og.png)
 `node make-og.js` → 브라우저로 `http://localhost:5199` 접속 → `public/og.png` (1200×630) 생성 후 자동 종료.
 카드 도안은 make-og.js 안의 캔버스 코드다. **스크린샷으로 만들지 말 것** — 창 크기와 DPI 때문에
@@ -199,3 +206,4 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
 | 2026-12-24 | 최종 카피 확정: 섹션 슬로건 `일반가격보다 얼마나 싼지 확인하러 가볼까요??`, 카드 배지 `"와우"한 특가 확인 →`(1줄) |
 | 2026-12-24 | 슬로건·배지 글씨 확대: `.deal-wow-line` 19px(모바일 16px)·배경 칩+왼쪽 포인트 바, 카드 배지 13.5px(모바일 13px)·전체 폭 버튼형, `일반가` 가격 줄 16.5px(모바일 15.5px) |
 | 2026-12-25 | **💸 돈·시장 속보 탭(`#market`)** 추가(feat/market-tab): `market-core.js` 분류·IDF 유사도 군집화·급상승 점수, `build-pages.js`→`site/market.json`, `server.js` `/api/market`, `build-site.js` 스냅샷, 테스트 17개 추가(총 36개) |
+| 2026-12-27 | **📈 오늘의 이슈 종목 피드 `public/issues.json`** 추가(feat/issues-feed): 7종목 초기 데이터·투자 권유 아님 고지, `build-pages.js`→`site/issues.json` 복사, `test/issues.test.js` 4개(총 40개). 워크플로 미변경 |

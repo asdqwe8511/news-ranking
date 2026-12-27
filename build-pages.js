@@ -83,9 +83,26 @@ fs.writeFileSync(path.join(SITE, 'deals.json'), JSON.stringify(dealsPayload));
 fs.writeFileSync(path.join(SITE, 'market.json'), JSON.stringify(marketPayload));
 fs.writeFileSync(path.join(SITE, '.nojekyll'), '');
 
+// 📈 오늘의 이슈 종목: public/issues.json 을 site/issues.json 으로 그대로 복사한다.
+// 시나리오랩(https://scenario-lab.pages.dev/) 내장 이슈 패널이 이 주소를 읽는다(읽기 전용 정적 피드).
+// news.json·deals.json·market.json 과 완전히 독립 파일이라, 없거나 깨져도 다른 빌드·배포는 그대로 진행한다.
+let issuesInfo = '없음';
+try {
+  const issuesSrc = path.join(__dirname, 'public', 'issues.json');
+  if (fs.existsSync(issuesSrc)) {
+    const issuesData = JSON.parse(fs.readFileSync(issuesSrc, 'utf8'));
+    if (!issuesData || !Array.isArray(issuesData.items)) throw new Error('items 배열이 없습니다');
+    fs.copyFileSync(issuesSrc, path.join(SITE, 'issues.json'));
+    issuesInfo = issuesData.items.length + '종목 · ' + (issuesData.updatedAt || '-');
+  }
+} catch (e) {
+  console.warn('  ! issues.json 복사 실패 — 이슈 피드 없이 빌드합니다: ' + e.message);
+}
+
 const kb = (n) => (fs.statSync(path.join(SITE, n)).size / 1024).toFixed(0) + 'KB';
 console.log('생성: ' + SITE);
 console.log('  index.html ' + kb('index.html') + ' · news.json ' + kb('news.json') + ' (' + newsPayload.items.length + '건)'
   + ' · deals.json ' + kb('deals.json') + ' (' + dealsPayload.items.length + '건)'
   + ' · market.json ' + kb('market.json') + ' (' + marketPayload.issueCount + '이슈 / 기사 ' + marketPayload.marketItemCount + '건)'
+  + ' · issues.json ' + (issuesInfo === '없음' ? '없음' : kb('issues.json') + ' (' + issuesInfo + ')')
   + (newsPayload.updatedAt ? ' · 수집 ' + newsPayload.updatedAt : ''));
