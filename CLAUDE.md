@@ -89,6 +89,16 @@ node server.js
 - 항목마다 `투자 권유 아님` 고지(`disclaimer`)와 `instrument`(탭·검색어·결과코드·verify)가 있어야 차트 전환이 된다.
   수치는 공개 보도·시나리오랩 차트(약 20분 지연)에서 확인한 값만 쓴다. `test/issues.test.js` 4개가 스키마를 검사(전체 40개).
 
+## 🛒 검색형 쿠팡 비교 가이드 (`public/guides/`, 2026-12-29) — 지켜야 할 것
+- 정적 HTML(JS 0): `public/guides/index.html`(허브) + `winter-care-guide.html` · `tissue-bulk-guide.html` · `coffee-snack-guide.html` + `guide.css`.
+  `build-pages.js` 가 `site/guides/` 로 복사, `public/robots.txt`·`public/sitemap.xml` 도 `site/` 루트로 복사한다. 워크플로·`collect-coupang.js`·`deals.json` 스키마는 그대로다.
+- 진입 링크는 `public/index.html` 헤더의 `.guide-btn`(`href="guides/"`) 1개뿐 — 뷰 탭 4개·다이나믹배너·필터는 건드리지 않는다.
+- 상품·가격·이미지·URL 은 수집 데이터에서 확인된 값만 쓴다(없는 상품을 꾸며내지 않는다). 가격은 공식 API `productPrice` 의 **일반판매가**만 `일반판매가 ~원` 으로 표기하고 정가·할인율을 만들지 않는다.
+- 모든 상품 링크는 `<a href="https://link.coupang.com/..." target="_blank" rel="nofollow sponsored noopener">`. 카드 이미지·버튼·비교표 버튼 모두 한 번의 탭으로 쿠팡으로 간다.
+- 필수 고지 문구를 허브·모든 가이드의 상단(`.disclosure`)과 하단(`footer.bottom .disc`)에 둔다. 시나리오랩·X·커뮤니티 등 다른 채널 언급 금지.
+- 각 가이드: 고유 title·description·canonical·OG/Twitter, `ItemList`+`FAQPage`+`BreadcrumbList` JSON-LD, 3줄 핵심 요약, 비교표(모바일 카드형), 상품별 추천/체크 기준, FAQ 3개. 허브는 `CollectionPage` JSON-LD + `#hotdeal` 배너.
+- 테스트: `test/guides.test.js` 12개. 전체 `node --test test/` = 52개.
+
 ## 링크 미리보기 이미지 (og.png)
 `node make-og.js` → 브라우저로 `http://localhost:5199` 접속 → `public/og.png` (1200×630) 생성 후 자동 종료.
 카드 도안은 make-og.js 안의 캔버스 코드다. **스크린샷으로 만들지 말 것** — 창 크기와 DPI 때문에
@@ -189,7 +199,7 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
   머지 직후에는 Actions에서 워크플로 state가 `active`인지 확인한다. 이후에도 주기적 커밋이나 활성화 확인이 필요하다.
 - **쿠팡 파트너스 API는 실패해도 재시도하지 않는다.** 403/429는 호출 제한 신호다. 재시도 대신 기존 캐시를 유지한다.
   `collect-coupang.js`는 어떤 실패에도 exit 0으로 빠져나와 뉴스 빌드·배포를 막지 않는다.
-- **`node --test test/`로 단위 테스트를 돌린다.** 네트워크·시크릿 없이 36개 테스트가 오프라인으로 통과해야 한다(핫딜 15 · 배너 4 · 돈·시장 속보 17).
+- **`node --test test/`로 단위 테스트를 돌린다.** 네트워크·시크릿 없이 52개 테스트가 오프라인으로 통과해야 한다(핫딜 15 · 배너 4 · 이슈 4 · 비교 가이드 12 · 돈·시장 속보 17).
 
 ## 진행 상황 로그
 | 날짜 | 내용 |
@@ -207,3 +217,4 @@ Pages는 일반 웹사이트라 네이버 이미지를 그대로 링크해도 �
 | 2026-12-24 | 슬로건·배지 글씨 확대: `.deal-wow-line` 19px(모바일 16px)·배경 칩+왼쪽 포인트 바, 카드 배지 13.5px(모바일 13px)·전체 폭 버튼형, `일반가` 가격 줄 16.5px(모바일 15.5px) |
 | 2026-12-25 | **💸 돈·시장 속보 탭(`#market`)** 추가(feat/market-tab): `market-core.js` 분류·IDF 유사도 군집화·급상승 점수, `build-pages.js`→`site/market.json`, `server.js` `/api/market`, `build-site.js` 스냅샷, 테스트 17개 추가(총 36개) |
 | 2026-12-27 | **📈 오늘의 이슈 종목 피드 `public/issues.json`** 추가(feat/issues-feed): 7종목 초기 데이터·투자 권유 아님 고지, `build-pages.js`→`site/issues.json` 복사, `test/issues.test.js` 4개(총 40개). 워크플로 미변경 |
+| 2026-12-29 | **🛒 검색형 쿠팡 비교 가이드 `public/guides/`** 추가(feat/coupang-seo-guides): 허브 + 겨울 방한·생활필수품 대용량·커피 간편식 가이드 3편(각 7종, 정적 HTML·JSON-LD), `robots.txt`·`sitemap.xml`, index.html 헤더 `🛒 비교 가이드` 링크 1개, `test/guides.test.js` 12개(총 52개) |

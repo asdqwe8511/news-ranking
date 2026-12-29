@@ -50,6 +50,10 @@
   .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
   .meta{margin-left:auto;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px}
+  /* 🛒 정적 비교 가이드(guides/)로 가는 작은 링크 버튼 — 기존 레이아웃·탭은 그대로 둔다 */
+  .guide-btn{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:12px;font-weight:800;
+             color:var(--tx);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .guide-btn:hover{border-color:var(--deal);color:var(--deal)}
   button.refresh{border:1px solid var(--line);background:var(--chip);color:var(--tx);
         border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600}
   button.refresh:hover{border-color:var(--accent);color:var(--accent)}
@@ -245,6 +249,7 @@
     <div class="htop">
       <h1>뉴스 랭킹 · 핫딜 랭킹</h1>
       <span class="live" id="badge"><span class="dot"></span>LIVE</span>
+      <a class="guide-btn" href="guides/" aria-label="쿠팡 비교 가이드">🛒 비교 가이드</a>
       <div class="meta">
         <span id="stat">불러오는 중…</span>
         <button class="refresh" id="btnRefresh" hidden>새로고침</button>

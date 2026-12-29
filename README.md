@@ -51,6 +51,19 @@
 - 갱신 방법: `public/issues.json` 의 `items` 맨 앞에 새 종목을 추가하고 `updatedAt` 을 바꿔 main 에 커밋 → 워크플로가 자동 재배포(10분 이내).
   `node --test test/` 의 `test/issues.test.js` 가 스키마·필수 값을 검사한다(전체 40개).
 
+## 🛒 검색형 쿠팡 비교 가이드 (`guides/`, 2026-12-29)
+
+- 정적 SEO 페이지: `public/guides/index.html`(허브) + 가이드 3편(`winter-care-guide.html` · `tissue-bulk-guide.html` · `coffee-snack-guide.html`) + 공용 `guide.css`.
+  JS 없이 전문이 HTML 에 들어 있어 검색엔진이 바로 크롤링한다. `build-pages.js` 가 `site/guides/` 로 그대로 복사하고,
+  `public/robots.txt` · `public/sitemap.xml` 도 `site/` 루트로 복사한다(복사 실패해도 나머지 빌드·배포는 계속).
+- 진입: `public/index.html` 헤더의 작은 `🛒 비교 가이드` 링크(`guides/`) 1개. 허브에서 `../#hotdeal` 로 실시간 핫딜 랭킹 연결.
+- 상품·가격·이미지·링크는 2026-12-28~29 수집 데이터(live `deals.json` 27건 + 골드박스 12-28 26건)에서 확인된 것만 쓴다. 없는 상품은 넣지 않는다.
+- 가격은 공식 API `productPrice`만 **`일반판매가 ~원`** 으로 표시한다. 정가·할인율을 추측해서 적지 않는다.
+- 모든 상품 링크는 `<a href="https://link.coupang.com/..." target="_blank" rel="nofollow sponsored noopener">` — 한 번 눌러 바로 쿠팡으로 이동.
+- 필수 고지(`이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다.`)를 허브·모든 가이드의 상단과 하단 footer 에 둔다.
+- 허브·가이드에는 시나리오랩·X·커뮤니티 등 다른 채널을 언급하지 않는다.
+- 테스트: `test/guides.test.js` 12개(메타·고지 2회·링크 속성·일반판매가·JSON-LD·금지어·빌드 복사·sitemap). 전체 52개.
+
 ## 어디서 볼 수 있나
 
 | 환경 | 주소 | 데이터 |
@@ -72,7 +85,7 @@ node server.js
 - 포트 변경: `set PORT=5300 && node server.js`
 - 수집 주기(분): `set INTERVAL_MIN=5 && node server.js`
 - 수집만 1회: `node collect.js` · `node collect-coupang.js`
-- 테스트: `node --test test/` (오프라인 단위 테스트 36개 — 핫딜 15 · 배너 4 · 돈·시장 속보 17)
+- 테스트: `node --test test/` (오프라인 단위 테스트 52개 — 핫딜 15 · 배너 4 · 이슈 4 · 비교 가이드 12 · 돈·시장 속보 17)
 
 휴대폰에서 붙으려면 방화벽에서 포트를 한 번 열어야 한다 (관리자 PowerShell):
 

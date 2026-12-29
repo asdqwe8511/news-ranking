@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://asdqwe8511.github.io/news-ranking/sitemap.xml
