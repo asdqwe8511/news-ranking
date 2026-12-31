@@ -83,10 +83,37 @@ try {
   console.warn('  ! issues.json 복사 실패 — 이슈 피드 없이 빌드합니다: ' + e.message);
 }
 
+// 🛒 검색형 쿠팡 비교 가이드(정적 SEO 페이지): public/guides/ 안의 html·css 를 site/guides/ 로 그대로 복사한다.
+// JS 없이 전문이 HTML 에 들어 있어 검색엔진이 바로 크롤링한다. 없거나 실패해도 나머지 빌드·배포는 그대로 진행한다.
+let guidesInfo = '없음';
+try {
+  const guidesSrc = path.join(__dirname, 'public', 'guides');
+  if (fs.existsSync(guidesSrc)) {
+    const guidesDest = path.join(SITE, 'guides');
+    fs.mkdirSync(guidesDest, { recursive: true });
+    let copied = 0;
+    for (const f of fs.readdirSync(guidesSrc)) {
+      if (!/\.(html|css)$/i.test(f)) continue;
+      fs.copyFileSync(path.join(guidesSrc, f), path.join(guidesDest, f));
+      copied++;
+    }
+    guidesInfo = copied + '파일';
+  }
+} catch (e) {
+  console.warn('  ! guides 복사 실패 — 비교 가이드 없이 빌드합니다: ' + e.message);
+}
+
+// 검색엔진용 robots.txt · sitemap.xml 도 site/ 루트로 복사한다(있을 때만).
+for (const f of ['robots.txt', 'sitemap.xml']) {
+  const src = path.join(__dirname, 'public', f);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(SITE, f));
+}
+
 const kb = (n) => (fs.statSync(path.join(SITE, n)).size / 1024).toFixed(0) + 'KB';
 console.log('생성: ' + SITE);
 console.log('  index.html ' + kb('index.html') + ' · news.json ' + kb('news.json') + ' (' + newsPayload.items.length + '건)'
   + ' · deals.json ' + kb('deals.json') + ' (' + dealsPayload.items.length + '건)'
   + ' · market.json ' + kb('market.json') + ' (' + marketPayload.issueCount + '이슈 / 기사 ' + marketPayload.marketItemCount + '건)'
   + ' · issues.json ' + (issuesInfo === '없음' ? '없음' : kb('issues.json') + ' (' + issuesInfo + ')')
+  + ' · guides ' + (guidesInfo === '없음' ? '없음' : guidesInfo)
   + (newsPayload.updatedAt ? ' · 수집 ' + newsPayload.updatedAt : ''));

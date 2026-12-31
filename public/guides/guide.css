@@ -1,0 +1,181 @@
+/* 🛒 쿠팡 비교 가이드 (정적 SEO 페이지) 공용 스타일
+   public/index.html 과 같은 색·서체 계열을 쓰되, 완전히 독립된 파일이라
+   index.html / 핫딜 탭에는 아무 영향이 없다. */
+:root{
+  --bg:#f6f7f9; --card:#fff; --line:#e5e7eb; --tx:#111827; --dim:#6b7280;
+  --accent:#e11d48; --accent-soft:#fee2e2; --chip:#f3f4f6;
+  --deal:#f97316; --deal-soft:#fff7ed; --deal-line:#fed7aa; --deal-tx:#c2410c;
+  --ok:#15803d; --ok-soft:#dcfce7; --rocket:#1d4ed8; --rocket-soft:#e0edff;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1117;--card:#161b22;--line:#272e3a;--tx:#e6edf3;--dim:#8b949e;
+        --accent:#f43f5e;--accent-soft:#3f1d24;--chip:#21262d;
+        --deal:#fb923c;--deal-soft:rgba(249,115,22,.12);--deal-line:rgba(249,115,22,.35);--deal-tx:#fdba74;
+        --ok:#86efac;--ok-soft:#14432a;--rocket:#93c5fd;--rocket-soft:#1e3a5f;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);
+     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+     font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;height:auto}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+
+/* 머리말 */
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.brand{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.brand:hover{color:var(--accent)}
+.crumbs{margin-left:auto;font-size:12px;color:var(--dim);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.crumbs a:hover{color:var(--accent)}
+.crumbs .sep{opacity:.6}
+
+/* 필수 고지 (상단) */
+.disclosure{margin:0;font-size:12px;color:var(--tx);background:var(--deal-soft);
+            border-bottom:1px solid var(--deal-line);line-height:1.5}
+.disclosure .wrap{padding-top:8px;padding-bottom:8px}
+.disclosure strong{font-weight:800}
+
+main{padding:18px 16px 40px}
+.eyebrow{margin:0 0 6px;font-size:12.5px;font-weight:800;color:var(--deal);letter-spacing:-.1px}
+h1{margin:0 0 10px;font-size:clamp(22px,4.6vw,30px);line-height:1.3;letter-spacing:-.7px;font-weight:900}
+.lead{margin:0 0 8px;font-size:15px;color:var(--tx);line-height:1.65}
+.meta-line{margin:0;font-size:12px;color:var(--dim)}
+h2{font-size:19px;font-weight:900;letter-spacing:-.4px;margin:30px 0 10px}
+h3{font-size:16px;font-weight:800;letter-spacing:-.3px;margin:0}
+section{min-width:0}
+
+/* 3줄 핵심 요약 */
+.summary{margin:18px 0 6px;background:var(--card);border:1px solid var(--line);
+         border-left:5px solid var(--deal);border-radius:12px;padding:12px 14px}
+.summary h2{margin:0 0 6px;font-size:16.5px}
+.summary ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6}
+.summary li strong{font-weight:800}
+
+/* 한눈에 보는 비교표 */
+table.cmp{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
+          border-radius:12px;overflow:hidden;font-size:13px;table-layout:fixed}
+table.cmp thead th{background:var(--chip);color:var(--dim);font-size:12px;font-weight:800;
+                   text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
+table.cmp th:nth-child(1){width:30%}
+table.cmp th:nth-child(2){width:16%}
+table.cmp th:nth-child(3){width:15%}
+table.cmp th:nth-child(4){width:24%}
+table.cmp th:nth-child(5){width:15%}
+table.cmp td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.45}
+table.cmp tbody tr:last-child td{border-bottom:0}
+table.cmp td.pname{font-weight:700}
+table.cmp td.price{font-size:13.5px;font-weight:900;white-space:nowrap}
+table.cmp td.ship{font-size:12px;color:var(--dim)}
+.rocket-tag{display:inline-block;font-size:10.5px;font-weight:800;color:var(--rocket);
+            background:var(--rocket-soft);border-radius:4px;padding:1px 5px;margin-bottom:2px}
+.btn-sm{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;
+        padding:6px 8px;color:#fff;font-size:12.5px;font-weight:800;line-height:1.2;
+        background:linear-gradient(135deg,#f97316 0%,#e11d48 100%);
+        box-shadow:0 2px 6px rgba(225,29,72,.25);white-space:nowrap}
+
+/* 상품별 선택 기준 */
+.pick{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;min-width:0}
+.pick-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.num{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--tx);color:var(--card);
+     font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.pick-head h3{line-height:1.4;padding-top:1px}
+.pick-body{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 14px}
+.pimg{display:block;width:120px;height:120px;border-radius:10px;overflow:hidden;
+      background:var(--chip);border:1px solid var(--line)}
+.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pick-info{min-width:0}
+.pick-extra{grid-column:1/-1;min-width:0}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+.tag{font-size:11px;font-weight:800;border-radius:4px;padding:1px 6px;background:var(--chip);color:var(--dim)}
+.tag.rocket{background:var(--rocket-soft);color:var(--rocket)}
+.price-lg{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0 0 8px;font-weight:900}
+.price-lg .plabel{font-size:12px;font-weight:700;color:var(--dim)}
+.price-lg b{font-size:19px;letter-spacing:-.4px}
+.criteria{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.criteria > div{border-radius:10px;padding:8px 10px;min-width:0}
+.rec{background:var(--ok-soft)}
+.ckbox{background:var(--chip)}
+.criteria h4{margin:0 0 4px;font-size:12.5px;font-weight:800}
+.rec h4{color:var(--ok)}
+.ckbox h4{color:var(--dim)}
+.criteria ul{margin:0;padding-left:16px;font-size:13px;line-height:1.55}
+.criteria li{margin:2px 0}
+.cta{display:flex;align-items:center;justify-content:center;margin-top:10px;border-radius:10px;
+     padding:11px 14px;color:#fff;font-size:14.5px;font-weight:900;letter-spacing:-.2px;
+     background:linear-gradient(135deg,#f97316 0%,#e11d48 100%);
+     box-shadow:0 2px 8px rgba(225,29,72,.28);text-align:center}
+.cta:hover{filter:brightness(1.05)}
+
+/* 자주 묻는 질문 */
+.faq{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 14px;margin:0 0 10px}
+.faq-item{padding:12px 0;border-bottom:1px solid var(--line)}
+.faq-item:last-child{border-bottom:0}
+.faq-item h3{font-size:14.5px;line-height:1.5;margin:0 0 6px}
+.faq-item h3 .q{color:var(--deal);font-weight:900;margin-right:4px}
+.faq-item p{margin:0;font-size:13.5px;color:var(--dim);line-height:1.65}
+
+/* 다른 가이드 · 핫딜 링크 */
+.rel-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rel{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;
+     padding:11px 12px;font-weight:800;font-size:14px;line-height:1.4}
+.rel span{display:block;font-size:12px;color:var(--dim);font-weight:600;margin-top:2px}
+.rel:hover{border-color:var(--deal);color:var(--deal)}
+.rel.hot{grid-column:1/-1;background:var(--deal-soft);border-color:var(--deal-line);color:var(--deal-tx)}
+.rel.hot span{color:var(--tx)}
+
+/* 허브: 가이드 카드 */
+.guide-cards{display:grid;grid-template-columns:1fr;gap:12px}
+.gcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.gcard:hover{border-color:var(--deal);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.gcard .gemoji{font-size:26px;line-height:1}
+.gcard h2{margin:6px 0 4px;font-size:18.5px}
+.gcard p{margin:0 0 8px;font-size:13.5px;color:var(--dim);line-height:1.6}
+.kw{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}
+.kw span{font-size:11.5px;font-weight:700;background:var(--chip);color:var(--dim);border-radius:999px;padding:2px 8px}
+.gcard .go{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:900;color:var(--deal)}
+
+/* 허브: 실시간 핫딜 배너 */
+.hot-banner{display:block;background:var(--deal-soft);border:1px solid var(--deal-line);
+            border-left:5px solid var(--deal);border-radius:12px;padding:14px 16px;margin:24px 0 0}
+.hot-banner h2{margin:0 0 4px;font-size:17px;color:var(--deal-tx)}
+.hot-banner p{margin:0 0 8px;font-size:13.5px;color:var(--tx);line-height:1.6}
+.hot-banner .go{font-size:14px;font-weight:900;color:var(--deal)}
+
+/* 가이드 기준 안내 */
+.basis{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.basis ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.65;color:var(--dim)}
+.basis li strong{color:var(--tx)}
+
+/* 하단 필수 고지 */
+footer.bottom{margin-top:36px;border-top:1px solid var(--line);background:var(--card);padding:16px 0 40px}
+footer.bottom .disc{font-size:12.5px;font-weight:800;color:var(--tx);margin:0 0 8px;line-height:1.55}
+footer.bottom p{margin:0 0 8px;font-size:12px;color:var(--dim);line-height:1.7}
+footer.bottom a.back{font-size:13px;font-weight:800;color:var(--tx)}
+footer.bottom a.back:hover{color:var(--accent)}
+
+/* 모바일(390px 포함) — 가로 넘침 없이 */
+@media (max-width:680px){
+  /* 비교표는 카드형으로 바꿔 좁은 화면에서도 넘치지 않게 한다 */
+  table.cmp{display:block;border:0;background:transparent;font-size:13px}
+  table.cmp thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.cmp tbody,table.cmp tr,table.cmp td{display:block;width:100%}
+  table.cmp tr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 8px}
+  table.cmp td{border:0;padding:3px 0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:right}
+  table.cmp td::before{content:attr(data-label);flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--dim);text-align:left}
+  table.cmp td.pname{display:block;text-align:left;font-size:14px;padding:0 0 6px;margin-bottom:4px;border-bottom:1px dashed var(--line)}
+  table.cmp td.pname::before{display:none}
+  table.cmp td.ship{justify-content:space-between}
+  table.cmp td.ship .ship-val{text-align:right}
+  table.cmp td.cta{display:block;padding-top:7px}
+  table.cmp td.cta::before{display:none}
+  table.cmp td.cta .btn-sm{display:flex;width:100%;padding:9px 8px;font-size:13.5px}
+  .pick{padding:12px}
+  .pick-body{grid-template-columns:84px minmax(0,1fr);gap:8px 10px}
+  .pimg{width:84px;height:84px}
+  .criteria{grid-template-columns:1fr}
+  .rel-list{grid-template-columns:1fr}
+  h2{font-size:17.5px;margin-top:26px}
+  .summary ol{font-size:13.5px}
+}
