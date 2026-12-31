@@ -234,11 +234,11 @@ test('#market 탭 마크업: 뷰 탭·필터 칩·정렬·안내 문구·카드 
   assert.ok(html.includes('id="marketList"'));
 });
 
-test('해시 라우팅: 기본은 핫딜, #market 은 돈·시장 속보로 간다 (기존 #news·#fav 유지)', () => {
+test('해시 라우팅: 기본은 뉴스, #market·#fav 유지, 이전 핫딜 링크는 뉴스', () => {
   assert.match(html, /if \(h === '#news'\) return 'news';/);
   assert.match(html, /if \(h === '#market'\) return 'market';/);
   assert.match(html, /if \(h === '#fav'\) return 'fav';/);
-  assert.match(html, /const h = v === 'deals' \? '#hotdeal' : v === 'fav' \? '#fav' : v === 'market' \? '#market' : '#news';/);
+  assert.match(html, /const h = v === 'fav' \? '#fav' : v === 'market' \? '#market' : '#news';/);
   assert.match(html, /\$\('#viewMarket'\)\.hidden = v !== 'market';/);
 });
 
@@ -248,10 +248,13 @@ test('시장 데이터 출처: 서버(/api/market) → 정적(market.json) → �
   assert.match(html, /MARKET = \(await fetchMarket\(\)\) \|\| \{ updatedAt: null, marketItemCount: 0, issueCount: 0, counts: \{\}, issues: \[\] \};/);
 });
 
-test('기존 핫딜 화면의 필수 문구·기능은 그대로 남아 있다', () => {
-  assert.ok(html.includes('일반가격보다 얼마나 싼지 확인하러 가볼까요??'));
-  assert.ok(html.includes('"와우"한 특가 확인 →'));
-  assert.ok(html.includes('이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'));
-  assert.ok(html.includes('<button class="vtab on" data-view="deals">🔥 핫딜 랭킹</button>'));
-  assert.ok(html.includes('const h = v === \'deals\' ? \'#hotdeal\''));
+test('핫딜 탭과 수집·배너 진입은 중지되고 뉴스와 찜은 유지', () => {
+  assert.ok(!html.includes('data-view="deals"'));
+  assert.ok(html.includes('data-view="news"'));
+  assert.ok(html.includes('id="viewDeals" hidden'));
+  assert.ok(html.includes('id="dealFilters" hidden'));
+  assert.ok(!html.includes('await fetchDeals()'));
+  assert.match(html, /function viewFromHash\(h\)\{[\s\S]*?return 'news';/);
+  assert.match(html, /function renderDeals\(\)\{\s*return;/);
+  assert.match(html, /favs\.filter\(f => f\.type === 'news'\)/);
 });

@@ -1,7 +1,7 @@
 // public/index.html + data/*.json -> site/  (GitHub Pages 정적 배포용)
 //
 // Pages는 일반 웹사이트라 화면이 같은 폴더의 news.json · deals.json 을 주기적으로 다시 읽는다.
-// 워크플로(.github/workflows/update.yml)가 collect.js → collect-coupang.js → 이 스크립트 순으로 돌린다.
+// 워크플로(.github/workflows/update.yml)가 collect.js → 이 스크립트 순으로 돌린다.
 // 데이터 파일이 없어도(예: 시크릿 없는 첫 빌드) 빈 구조로 빌드해서 배포가 깨지지 않게 한다.
 'use strict';
 const fs = require('fs');
@@ -10,7 +10,6 @@ const marketCore = require('./market-core');
 
 const TPL = path.join(__dirname, 'public', 'index.html');
 const NEWS = path.join(__dirname, 'data', 'news.json');
-const DEALS = path.join(__dirname, 'data', 'deals.json');
 const SITE = path.join(__dirname, 'site');
 
 const DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
@@ -21,7 +20,6 @@ function readJson(file) {
 }
 
 const d = readJson(NEWS);
-const deals = readJson(DEALS);
 
 let newsPayload;
 if (d && Array.isArray(d.items)) {
@@ -38,22 +36,8 @@ if (d && Array.isArray(d.items)) {
   newsPayload = { updatedAt: null, count: 0, presses: [], sections: [], items: [] };
 }
 
-let dealsPayload;
-if (deals && Array.isArray(deals.items)) {
-  const items = deals.items.map(i => ({
-    productId: String(i.productId), name: i.name, price: i.price, image: i.image, url: i.url,
-    isRocket: !!i.isRocket, isFreeShipping: !!i.isFreeShipping, category: i.category || '',
-  }));
-  dealsPayload = {
-    updatedAt: deals.updatedAt || null,
-    count: items.length,
-    disclosure: DISCLOSURE,
-    items,
-  };
-} else {
-  console.log('  · data/deals.json 이 아직 없습니다 (시크릿 미등록 또는 첫 수집 전). 빈 핫딜 데이터로 빌드합니다.');
-  dealsPayload = { updatedAt: null, count: 0, disclosure: DISCLOSURE, items: [] };
-}
+// 핫딜 운영 중지: 기존 캐시가 있더라도 공개하지 않는다.
+const dealsPayload = { disabled: true, updatedAt: null, count: 0, disclosure: DISCLOSURE, items: [] };
 
 // 💸 돈·시장 속보: news.json 에서 주식·원자재·코인·환율·금리 이슈를 골라 비슷한 사건을 묶는다.
 // market-core.js 는 순수 JS(AI 토큰 0 · 외부 요청 0)라 워크플로 변경 없이 이 빌드 단계에서 매번 다시 만든다.
